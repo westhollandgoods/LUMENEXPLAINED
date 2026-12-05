@@ -126,9 +126,6 @@ svg.dim .e.lit path { stroke-width: 3.2; }
 .prog i { flex:1; height:4px; border-radius:2px; background:var(--line); overflow:hidden; position:relative; }
 .prog i b { position:absolute; inset:0; width:0; background:var(--r-case); }
 .prog i.done b { width:100%; }
-#dots circle { pointer-events:none; }
-#dots .d-data { fill:var(--e-data); } #dots .d-money { fill:var(--e-money); } #dots .d-ai { fill:var(--e-ai); } #dots .d-feedback { fill:var(--e-feedback); }
-#dots .burst { filter:drop-shadow(0 0 4px currentColor); }
 .anim .e path { stroke-dasharray:6 7; animation:march 1.4s linear infinite; }
 .anim .e.money path { stroke-dasharray:10 6; animation-duration:1s; }
 .anim .e.feedback path { animation-duration:3s; }
@@ -164,7 +161,7 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
       <svg id="flow" class="flow" viewBox="0 58 1870 946" role="img"
         aria-label="Lumen's information flow: evidence is read, people and companies are found in code, everything is sealed into the encrypted case, sorted by document recognition, analysed by financial analysis, rule checks, the graph model, entity charts, the chronology and search, drafted and explained through the AI gateway, then reviewed by the officer into ITOs, reports and forfeiture submissions, with every step in the case ledger.">
         <defs id="defs"></defs>
-        <g id="heads"></g><g id="edges"></g><g id="dots"></g><g id="nodes"></g><g id="extra"></g>
+        <g id="heads"></g><g id="edges"></g><g id="nodes"></g><g id="extra"></g>
       </svg>
     </div>
     <figcaption>Arrows show what each part hands to the next. Money is always added up by Lumen itself; the AI only reads, drafts and explains. Dashed boxes are planned; a dashed line is planned, or an officer’s decision kept for future, approved models.</figcaption>
@@ -483,7 +480,6 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
 
   // ── animation (Sean 2026-12-05, msg 46) ──────────────────────────────────────────────────────────────────────────
   {
-    const dots = document.getElementById('dots');
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let on = !reduce;
     const paths = edgeEls.map((g) => {
@@ -491,31 +487,7 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
       let len = 0; try { len = p.getTotalLength(); } catch (e) { len = 0; }
       return { g, p, kind, len, a: g.dataset.a, b: g.dataset.b, next: Math.random() * 2 };
     }).filter((x) => x.len > 0);
-    const RATE = { data: 1.5, money: 1.0, ai: 1.7, feedback: 3.2 }; // seconds between dots on one arrow
-    const live = [];
-    const spawn = (e, big) => {
-      const c = el('circle', { r: big ? 6 : 3.6, class: `d-${e.kind}${big ? ' burst' : ''}` }, dots);
-      live.push({ c, e, t: 0, speed: (big ? 260 : 150) * (e.kind === 'money' ? 1.15 : 1) });
-    };
-    let last = performance.now(), story = null;
-    const tick = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (on) {
-        for (const e of paths) {
-          if (e.kind === 'plan' || story) continue;
-          e.next -= dt; if (e.next <= 0) { spawn(e, false); e.next = RATE[e.kind] * (0.75 + Math.random() * 0.5); }
-        }
-      }
-      for (let i = live.length - 1; i >= 0; i--) {
-        const d = live[i]; d.t += d.speed * dt;
-        if (d.t >= d.e.len || !on) { d.c.remove(); live.splice(i, 1); continue; }
-        const pt = d.e.p.getPointAtLength(d.t);
-        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
-        d.c.setAttribute('opacity', Math.min(1, d.t / 30, (d.e.len - d.t) / 30));
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    let story = null; // Sean 2026-12-05: no dots running along the arrows; the dashes still move
 
     // the boxes arrive column by column, then the arrows
     if (on) {
@@ -573,7 +545,7 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
     for (const n of N) n.el.addEventListener('click', () => {
       if (story) return;
       zoomBox(n.id); const my = ++clickSeq;
-      say(`box-${n.id}`, `${n.name}. ${n.text}`, (spoke) => { if (story || my !== clickSeq) return; setTimeout(() => { if (!story && my === clickSeq) zoomOut(); }, spoke ? 600 : 5000); });
+      say(`box-${n.id}`, PLAIN.box[n.id] || `${n.name}. ${n.text}`, (spoke) => { if (story || my !== clickSeq) return; setTimeout(() => { if (!story && my === clickSeq) zoomOut(); }, spoke ? 600 : 5000); });
     });
 
     // Sean 2026-12-05: the camera. Zooms into the box being explained (a click, or the tour) and to the section the story
@@ -602,6 +574,9 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
     };
     const zoomBox = (id) => zoomTo(frame([byId[id].el], 720));
     const zoomOut = () => zoomTo(FULL);
+    // Sean 2026-12-05: what the voice says, in plain English for any listener (no figures, no codes); also the captions.
+    const PLAIN = {"story": ["Evidence comes in. An officer adds the files for a case: documents, scans, bank statements, recordings and phone downloads. Each one is locked as it arrives, and a copy of the original is kept exactly as it was.", "Lumen reads it. Lumen turns every page into text, even scanned paper. It reads bank statements line by line, and picks out the people, companies, phone numbers and accounts. This all happens on the officer's own computer.", "Sealed into the case. Everything Lumen read is stored inside the case, under the case's own lock. Only officers who are on the case can open it.", "Analysed. Lumen works out where the money came from and where it went. It adds up the amounts itself, so they are always exact. It also points out patterns worth a closer look, and explains why.", "Drafted with AI. An AI assistant on the computer helps write the court paperwork and answers questions about the case. Every sentence it writes is checked against the document it came from.", "The officer decides. The officer checks everything before anything goes to court. Lumen never decides for them. The officer's choices are kept, so future versions of Lumen can learn, but only after testing and approval.", "All of it in the ledger. Every step, from each file added to each word changed, is written into the case's record book. Nothing happens without leaving a trace."], "box": {"docs": "Documents and scans. Reports, statements, photos and scanned pages go in here. Each one is locked as it arrives and kept exactly as it was.", "audio": "Audio and video. Interviews, phone calls and other recordings, kept locked and unchanged, just like the documents.", "stmts": "Bank statements. Statements from banks and credit cards. Lumen understands the different ways each bank writes things, like money transfers, so every payment is read the same way.", "phone": "Phone and computer downloads. Everything taken from a phone or computer: messages, contacts, call history, files, and even deleted items.", "ocr": "Reading the pages. Lumen turns every page into text it can search, even scans, photos and handwritten notes. The original page is always kept.", "speech": "Speech and translation. Recordings are turned into written transcripts, and anything in another language is translated.", "txn": "Reading the bank lines. Each line of a bank statement becomes a payment with its exact amount and date. If Lumen is ever unsure about a line, it asks a person to check it.", "device": "Reading phone downloads. Lumen sorts out the messages, contacts and calls from a phone, and shows what was found, including deleted items.", "kind": "Recognising each document. Lumen works out what each file is: a bank statement, a witness statement, a police report, a cheque, and so on. The officer can always correct it.", "names": "Finding the names. As soon as a document is read, Lumen picks out the people, companies and banks named in it, so every case has its list of who is involved.", "case": "The case. Everything Lumen reads is stored here, locked with the case's own key. Only officers on the case can open it, and every step is recorded.", "fin": "Following the money. Lumen shows where the money came from and where it went, account by account. It adds up the amounts itself, so the totals are always exact.", "rules": "Pattern checks. Lumen looks for money patterns that are often seen in fraud, like money passed quickly through several accounts. Everyday spending, like bills and shopping, is left out.", "gnn": "The pattern finder. A trained model looks at all the accounts together and points out the ones that stand out, with plain reasons. It also helps tell a victim's account from a suspect's.", "ent": "People and connections. This shows who is connected to whom: people, companies, phones, addresses and accounts. It can point out surprising links, like two people sharing one phone.", "chrono": "Timeline and summary. Every dated event from every document, on one timeline, plus a short summary of the whole case.", "search": "Search and the law library. Search all the case documents by word or by meaning, and look up the law, including the Criminal Code and key court decisions.", "dcards": "Document cards. A short card for every document, saying what it is. The AI uses these cards to point to exactly where a fact came from.", "card": "Links across accounts. A picture of how the accounts are connected, with the ones worth a closer look shown first. These are only pointers for the officer, never evidence on their own.", "ai": "The AI assistant. All AI help goes through one door. On the officer's computer, the AI runs locally, so case information never leaves. Its answers point to their sources, and every use is recorded.", "appc": "Writing the grounds. Lumen helps write the part of a court application that explains the reasons for it. It lists the facts, drafts each section, and checks every sentence against its source.", "reports": "Reports and court packages. Lumen produces reports in Word, PDF and Excel, and sealed packages for court that anyone can check have not been changed.", "officer": "The officer's review. The officer checks every finding and every draft before anything is sworn. They can confirm a finding, dismiss it, or mark someone as a victim.", "ito": "Court applications. Lumen's sister program, Affiant, prepares production orders and search warrant applications, using the official court forms.", "link": "The link to Affiant. Affiant reads the case directly from Lumen, behind the same lock, without keeping copies. Everything it does is recorded in the case too.", "clock": "Asset forfeiture. The paperwork for seizing money or property linked to a crime, built from the officer's notes and the document cards.", "train": "Learning safely. The officer's decisions can help train better versions of Lumen, but only as numbers and labels, never names or text. A new version is always tested and approved first.", "xcase": "Seen in other cases. Lumen can tell an officer when the same bank account, phone number or person has turned up in another case, without showing details of cases they are not on.", "casenet": "The case map. One picture that joins the money with the people, companies and phones in the case, showing who holds which account, and how everything ties together.", "central": "Coming later: one pattern finder for the whole case, bringing all the others together.", "mapper": "Coming later: Lumen will learn to read new bank statement layouts from the choices officers make."}};
+    const rest = (t) => t.replace(/^[^.]*\.\s*/, '') || t;
     const prog = document.getElementById('prog');
     STORY.forEach(() => { const i = document.createElement('i'); i.appendChild(document.createElement('b')); prog.appendChild(i); });
     const capK = document.getElementById('cap-k'), capT = document.getElementById('cap-t'), play = document.getElementById('play');
@@ -616,7 +591,7 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
       [...prog.children].forEach((x, k) => x.classList.toggle('done', k <= i));
       if (i >= STORY.length) { stop(); return; }
       const [role, k, t] = STORY[i];
-      capK.textContent = `${i + 1}. ${k}`; capK.style.setProperty('--role', role === 'ledger' ? 'var(--r-case)' : `var(--r-${role})`); capT.textContent = t;
+      capK.textContent = `${i + 1}. ${k}`; capK.style.setProperty('--role', role === 'ledger' ? 'var(--r-case)' : `var(--r-${role})`); capT.textContent = rest(PLAIN.story[i]);
       svg.classList.add('story');
       if (role === 'ledger') { band.classList.add('glow'); for (const n of N) n.el.classList.add('pulse'); }
       else {
@@ -624,13 +599,11 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
         for (const n of N) if (ids.has(n.id)) n.el.classList.add('pulse');
         const out = paths.filter((e) => ids.has(e.a) && e.kind !== 'plan');
         for (const e of out) { e.g.classList.add('hot'); byId[e.b].el.classList.add('pulse'); }
-        const fire = () => { if (on) for (const e of out) spawn(e, true); };
-        fire(); bursts = setInterval(fire, 700);
       }
       zoomTo(role === 'ledger' ? FULL : frame(N.filter((n) => n.role === role).map((n) => n.el), 900));
       const t0 = performance.now(), my = i;
       const next = () => (tourMode && role !== 'ledger' ? visit(i, N.filter((n) => n.role === role).sort((a, b) => a.x - b.x || a.y - b.y), 0) : go(i + 1));
-      say(`story-${i + 1}`, `${k}. ${t}`, (spoke) => { if (step !== my || !story) return; const wait = spoke ? Math.max(700, 4800 - (performance.now() - t0)) : 4800; timer = setTimeout(next, wait); });
+      say(`story-${i + 1}`, PLAIN.story[i], (spoke) => { if (step !== my || !story) return; const wait = spoke ? Math.max(700, 4800 - (performance.now() - t0)) : 4800; timer = setTimeout(next, wait); });
     };
     // the full tour: each box of the section in turn, zoomed in, with its own explanation
     const visit = (i, list, j) => {
@@ -640,12 +613,10 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
       clear(); svg.classList.add('story'); n.el.classList.add('pulse');
       const out = paths.filter((e) => e.a === n.id && e.kind !== 'plan');
       for (const e of out) { e.g.classList.add('hot'); byId[e.b].el.classList.add('pulse'); }
-      const fire = () => { if (on) for (const e of out) spawn(e, true); };
-      fire(); bursts = setInterval(fire, 700);
-      capK.textContent = `${i + 1}.${j + 1} ${n.name}`; capT.textContent = n.text;
+      capK.textContent = `${i + 1}.${j + 1} ${n.name}`; capT.textContent = rest(PLAIN.box[n.id] || n.text);
       zoomBox(n.id);
       const t0 = performance.now(), my = tick2 = tick2 + 1;
-      say(`box-${n.id}`, `${n.name}. ${n.text}`, (spoke) => { if (!story || step !== i || my !== tick2) return; timer = setTimeout(() => visit(i, list, j + 1), spoke ? Math.max(600, 4800 - (performance.now() - t0)) : 4800); });
+      say(`box-${n.id}`, PLAIN.box[n.id] || `${n.name}. ${n.text}`, (spoke) => { if (!story || step !== i || my !== tick2) return; timer = setTimeout(() => visit(i, list, j + 1), spoke ? Math.max(600, 4800 - (performance.now() - t0)) : 4800); });
     };
     const stop = () => {
       clearTimeout(timer); clear(); story = null; step = -1; hush(); zoomOut(); tourMode = false;
