@@ -119,7 +119,7 @@ svg.dim .e.lit path { stroke-width: 3.2; }
 .ctrl button { font:600 15px var(--font-body); border:1.5px solid var(--r-case); background:var(--r-case); color:#fff; border-radius:999px; padding:.55rem 1.2rem; min-height:44px; cursor:pointer; }
 .ctrl button.ghost { background:transparent; color:var(--fg); border-color:var(--line); }
 .ctrl button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
-.cap { flex:1 1 22rem; min-height:3.2rem; display:flex; align-items:center; gap:.7rem; font-size:16px; }
+.cap { flex:1 1 100%; min-height:3.2rem; max-width:70rem; display:flex; align-items:center; gap:.7rem; font-size:16px; }
 .cap .k { flex:none; font:700 13px var(--font-body); color:#fff; background:var(--role, var(--r-case)); border-radius:999px; padding:.25rem .7rem; white-space:nowrap; }
 .cap .k:empty { display:none; }
 .prog { display:flex; gap:4px; width:100%; }
@@ -153,6 +153,7 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
 
   <div class="ctrl">
     <button type="button" id="play">&#9654; Play the story</button>
+    <button type="button" id="tour" class="ghost">&#9654; Full tour, every box</button>
     <button type="button" id="motion" class="ghost" aria-pressed="true">Motion on</button>
     <button type="button" id="voice" class="ghost" aria-pressed="true">&#128266; Voice on</button>
     <div class="cap" aria-live="polite"><span class="k" id="cap-k"></span><span id="cap-t">Watch information move through Lumen, or click any box to see what it does.</span></div>
@@ -550,7 +551,7 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
     if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
     // Sean 2026-12-05: recorded narration first (audio/<key>.mp3, a natural voice made with Kokoro); the browser's voice
     // only if a clip is missing.
-    let clip = null;
+    let clip = null, clickSeq = 0;
     const hush = () => { if (synth) synth.cancel(); if (clip) { clip.onended = clip.onerror = null; clip.pause(); clip = null; } vo.classList.remove('speaking'); };
     const say = (key, text, done) => {
       hush();
@@ -569,7 +570,38 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
       u.onend = end; u.onerror = end; vo.classList.add('speaking'); synth.speak(u);
     };
         vo.addEventListener('click', () => { voiceOn = !voiceOn; vo.innerHTML = voiceOn ? '&#128266; Voice on' : '&#128263; Voice off'; vo.setAttribute('aria-pressed', String(voiceOn)); if (!voiceOn) hush(); });
-    for (const n of N) n.el.addEventListener('click', () => { if (!story) say(`box-${n.id}`, `${n.name}. ${n.text}`); });
+    for (const n of N) n.el.addEventListener('click', () => {
+      if (story) return;
+      zoomBox(n.id); const my = ++clickSeq;
+      say(`box-${n.id}`, `${n.name}. ${n.text}`, (spoke) => { if (story || my !== clickSeq) return; setTimeout(() => { if (!story && my === clickSeq) zoomOut(); }, spoke ? 600 : 5000); });
+    });
+
+    // Sean 2026-12-05: the camera. Zooms into the box being explained (a click, or the tour) and to the section the story
+    // is on, then back out to the whole flow. Without motion it jumps instead of gliding.
+    const FULL = [0, 58, 1870, 946], ASP = FULL[2] / FULL[3];
+    let vb = FULL.slice(), zAnim = 0;
+    const zoomTo = (target, ms = 1200) => {
+      cancelAnimationFrame(zAnim);
+      const from = vb.slice(), t0 = performance.now();
+      const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const f = (now) => {
+        const t = on ? Math.min(1, (now - t0) / ms) : 1, e = ease(t);
+        vb = from.map((v, k) => v + (target[k] - v) * e); svg.setAttribute('viewBox', vb.join(' '));
+        if (t < 1) zAnim = requestAnimationFrame(f);
+      };
+      zAnim = requestAnimationFrame(f);
+    };
+    const frame = (els, minW) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const g of els) { const b = g.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+      let w = Math.max(x1 - x0 + 160, minW), h = Math.max(y1 - y0 + 120, w / ASP); w = Math.max(w, h * ASP); h = w / ASP;
+      if (w >= FULL[2]) return FULL.slice();
+      let x = (x0 + x1) / 2 - w / 2, y = (y0 + y1) / 2 - h / 2;
+      x = Math.max(FULL[0], Math.min(x, FULL[0] + FULL[2] - w)); y = Math.max(FULL[1], Math.min(y, FULL[1] + FULL[3] - h));
+      return [x, y, w, h];
+    };
+    const zoomBox = (id) => zoomTo(frame([byId[id].el], 720));
+    const zoomOut = () => zoomTo(FULL);
     const prog = document.getElementById('prog');
     STORY.forEach(() => { const i = document.createElement('i'); i.appendChild(document.createElement('b')); prog.appendChild(i); });
     const capK = document.getElementById('cap-k'), capT = document.getElementById('cap-t'), play = document.getElementById('play');
@@ -595,18 +627,36 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
         const fire = () => { if (on) for (const e of out) spawn(e, true); };
         fire(); bursts = setInterval(fire, 700);
       }
+      zoomTo(role === 'ledger' ? FULL : frame(N.filter((n) => n.role === role).map((n) => n.el), 900));
       const t0 = performance.now(), my = i;
-      say(`story-${i + 1}`, `${k}. ${t}`, (spoke) => { if (step !== my || !story) return; const wait = spoke ? Math.max(900, 4800 - (performance.now() - t0)) : 4800; timer = setTimeout(() => go(i + 1), wait); });
+      const next = () => (tourMode && role !== 'ledger' ? visit(i, N.filter((n) => n.role === role).sort((a, b) => a.x - b.x || a.y - b.y), 0) : go(i + 1));
+      say(`story-${i + 1}`, `${k}. ${t}`, (spoke) => { if (step !== my || !story) return; const wait = spoke ? Math.max(700, 4800 - (performance.now() - t0)) : 4800; timer = setTimeout(next, wait); });
+    };
+    // the full tour: each box of the section in turn, zoomed in, with its own explanation
+    const visit = (i, list, j) => {
+      if (!story || step !== i) return;
+      if (j >= list.length) { go(i + 1); return; }
+      const n = list[j];
+      clear(); svg.classList.add('story'); n.el.classList.add('pulse');
+      const out = paths.filter((e) => e.a === n.id && e.kind !== 'plan');
+      for (const e of out) { e.g.classList.add('hot'); byId[e.b].el.classList.add('pulse'); }
+      const fire = () => { if (on) for (const e of out) spawn(e, true); };
+      fire(); bursts = setInterval(fire, 700);
+      capK.textContent = `${i + 1}.${j + 1} ${n.name}`; capT.textContent = n.text;
+      zoomBox(n.id);
+      const t0 = performance.now(), my = tick2 = tick2 + 1;
+      say(`box-${n.id}`, `${n.name}. ${n.text}`, (spoke) => { if (!story || step !== i || my !== tick2) return; timer = setTimeout(() => visit(i, list, j + 1), spoke ? Math.max(600, 4800 - (performance.now() - t0)) : 4800); });
     };
     const stop = () => {
-      clearTimeout(timer); clear(); story = null; step = -1; hush();
-      play.innerHTML = '&#9654; Play the story';
+      clearTimeout(timer); clear(); story = null; step = -1; hush(); zoomOut(); tourMode = false;
+      play.innerHTML = '&#9654; Play the story'; tourB.innerHTML = '&#9654; Full tour, every box';
       capK.textContent = ''; capT.textContent = 'Click any box to see what it does, or play the story again.';
     };
-    play.addEventListener('click', () => {
-      if (story) { stop(); return; }
-      story = true; play.innerHTML = '&#10073;&#10073; Stop'; go(0);
-    });
+    let tourMode = false, tick2 = 0;
+    const tourB = document.getElementById('tour');
+    const begin = (tour, btn) => { if (story) { stop(); return; } clickSeq++; tourMode = tour; story = true; btn.innerHTML = '&#10073;&#10073; Stop'; go(0); };
+    play.addEventListener('click', () => begin(false, play));
+    tourB.addEventListener('click', () => begin(true, tourB));
     const mo = document.getElementById('motion');
     const setMotion = (v) => { on = v; mo.textContent = v ? 'Motion on' : 'Motion off'; mo.setAttribute('aria-pressed', String(v)); svg.classList.toggle('anim', v && !svg.classList.contains('pre')); };
     mo.addEventListener('click', () => setMotion(!on));
