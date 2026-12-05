@@ -548,17 +548,28 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
       voice = voice || vs[0] || null;
     };
     if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
-    const hush = () => { if (synth) synth.cancel(); vo.classList.remove('speaking'); };
-    const say = (text, done) => {
+    // Sean 2026-12-05: recorded narration first (audio/<key>.mp3, a natural voice made with Kokoro); the browser's voice
+    // only if a clip is missing.
+    let clip = null;
+    const hush = () => { if (synth) synth.cancel(); if (clip) { clip.onended = clip.onerror = null; clip.pause(); clip = null; } vo.classList.remove('speaking'); };
+    const say = (key, text, done) => {
       hush();
-      if (!voiceOn || !synth) { done && done(false); return; }
+      if (!voiceOn) { done && done(false); return; }
+      const a = new Audio(`audio/${key}.mp3`); clip = a;
+      let over = false; const fin = (ok) => { if (over || clip !== a) return; over = true; clip = null; vo.classList.remove('speaking'); done && done(ok); };
+      a.onended = () => fin(true);
+      a.onerror = () => { if (clip !== a) return; clip = null; speak(text, done); };
+      vo.classList.add('speaking');
+      a.play().catch(() => fin(false)); // a browser that blocks sound before a click: the story goes on silently
+    };
+    const speak = (text, done) => {
+      if (!synth) { vo.classList.remove('speaking'); done && done(false); return; }
       const u = new SpeechSynthesisUtterance(text); if (voice) u.voice = voice; u.rate = 1; u.pitch = 1;
       let fired = false; const end = () => { if (fired) return; fired = true; vo.classList.remove('speaking'); done && done(true); };
       u.onend = end; u.onerror = end; vo.classList.add('speaking'); synth.speak(u);
     };
-    if (!synth) { vo.disabled = true; vo.textContent = 'No voice in this browser'; }
-    vo.addEventListener('click', () => { voiceOn = !voiceOn; vo.innerHTML = voiceOn ? '&#128266; Voice on' : '&#128263; Voice off'; vo.setAttribute('aria-pressed', String(voiceOn)); if (!voiceOn) hush(); });
-    for (const n of N) n.el.addEventListener('click', () => { if (!story) say(`${n.name}. ${n.sub ? n.sub + '. ' : ''}${n.text}`); });
+        vo.addEventListener('click', () => { voiceOn = !voiceOn; vo.innerHTML = voiceOn ? '&#128266; Voice on' : '&#128263; Voice off'; vo.setAttribute('aria-pressed', String(voiceOn)); if (!voiceOn) hush(); });
+    for (const n of N) n.el.addEventListener('click', () => { if (!story) say(`box-${n.id}`, `${n.name}. ${n.text}`); });
     const prog = document.getElementById('prog');
     STORY.forEach(() => { const i = document.createElement('i'); i.appendChild(document.createElement('b')); prog.appendChild(i); });
     const capK = document.getElementById('cap-k'), capT = document.getElementById('cap-t'), play = document.getElementById('play');
@@ -585,7 +596,7 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
         fire(); bursts = setInterval(fire, 700);
       }
       const t0 = performance.now(), my = i;
-      say(`${k}. ${t}`, (spoke) => { if (step !== my || !story) return; const wait = spoke ? Math.max(900, 4800 - (performance.now() - t0)) : 4800; timer = setTimeout(() => go(i + 1), wait); });
+      say(`story-${i + 1}`, `${k}. ${t}`, (spoke) => { if (step !== my || !story) return; const wait = spoke ? Math.max(900, 4800 - (performance.now() - t0)) : 4800; timer = setTimeout(() => go(i + 1), wait); });
     };
     const stop = () => {
       clearTimeout(timer); clear(); story = null; step = -1; hush();
