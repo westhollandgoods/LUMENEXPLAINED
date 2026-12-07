@@ -95,7 +95,7 @@ svg.dim .e.lit path { stroke-width: 3.2; }
   .wrap { max-width: none; display: block; } .wrap > * + * { margin-top: .5rem; }
   h1 { font-size: 1.35rem; } .lede { max-width: none; font-size: .8rem; margin-top: .2rem; }
   figcaption { font-size: .75rem; padding: .3rem .8rem .4rem; }
-  .print-only { display: block; }
+  .print-only { display: inline; }
   .screen-only, .panel { display: none !important; }
   figure { border-radius: 6px; break-inside: avoid; }
   .scroll { overflow: visible; padding: .2rem; }
@@ -145,15 +145,14 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
 <div class="wrap">
   <header>
     <h1>How information flows through Lumen</h1>
-    <p class="lede">Evidence comes in on the left, is read and sealed into the case, is analysed, and reaches the officer and the court on the right. Every step stays inside the case wall and is written to the case ledger. <span class="screen-only">Click any box to see what it does.</span><span class="print-only" style="display:inline">The following pages list what each part does. 4 December 2026 (Lumen Local v41s).</span></p>
+    <p class="lede">Evidence comes in on the left, is read and stored in the case, is analysed, and reaches the officer on the right. <span class="print-only">The following pages list what each part does. 7 December 2026.</span></p>
   </header>
 
   <div class="ctrl">
-    <button type="button" id="play">&#9654; Play the story</button>
-    <button type="button" id="tour" class="ghost">&#9654; Full tour, every box</button>
+    <button type="button" id="tour">&#9654; Take the tour</button>
     <button type="button" id="motion" class="ghost" aria-pressed="true">Motion on</button>
     <button type="button" id="voice" class="ghost" aria-pressed="true">&#128266; Voice on</button>
-    <div class="cap" aria-live="polite"><span class="k" id="cap-k"></span><span id="cap-t">Watch information move through Lumen, or click any box to see what it does.</span></div>
+    <div class="cap" aria-live="polite"><span class="k" id="cap-k"></span><span id="cap-t">Take the tour, or click any box to see what it does.</span></div>
     <div class="prog" id="prog" aria-hidden="true"></div>
   </div>
   <figure>
@@ -164,12 +163,12 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
         <g id="heads"></g><g id="edges"></g><g id="nodes"></g><g id="extra"></g>
       </svg>
     </div>
-    <figcaption>Arrows show what each part hands to the next. Money is always added up by Lumen itself; the AI only reads, drafts and explains. Dashed boxes are planned; a dashed line is planned, or an officer’s decision kept for future, approved models.</figcaption>
+    <figcaption>Arrows show what each part passes to the next. Dashed boxes and lines are planned, or officers’ decisions kept for future models.</figcaption>
   </figure>
 
   <section class="panel" id="panel" aria-live="polite">
     <div class="head"><h2 id="p-title">Click a box</h2><span id="p-chip"></span></div>
-    <p id="p-text" class="hint">Each box opens here with what it does, what feeds it and what it feeds, like the details panel in Lumen's Entities chart.</p>
+    <p id="p-text" class="hint"></p>
     <div class="links" id="p-links"></div>
   </section>
 
@@ -189,13 +188,12 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
       <li><span class="ln dash" style="--c:var(--e-feedback)"></span>Officer decisions, for future models</li>
     </ul></div>
     <div><h2>Tags</h2><ul>
-      <li><span class="tag">NEW</span>New since 1 December (v41d–v41s)</li>
       <li><span class="tag plan">LATER</span>Planned</li>
     </ul></div>
   </section>
   <section class="parts" id="parts" aria-label="What each part does">
     <h2>What each part does</h2>
-    <p class="lede">From left to right, as in the diagram. NEW: added or changed since 1 December (v41d to v41s). LATER: planned.</p>
+    <p class="lede">From left to right, as in the diagram. LATER: planned.</p>
     <div class="cols" id="parts-cols"></div>
   </section>
 </div>
@@ -236,74 +234,74 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
   };
   const N = [
     { id: 'docs', x: X[0], y: 158, role: 'input', g: 'doc', name: 'Documents & scans', sub: 'PDF, Word, photos, scans',
-      text: 'Reports, statements, affidavits, photos and scanned pages. Each upload is encrypted with the case’s own key as it streams in, given a SHA-256 fingerprint, and stored write-once.' },
+      text: 'Reports, statements, photos and scanned pages.' },
     { id: 'audio', x: X[0], y: 254, role: 'input', g: 'audio', name: 'Audio & video', sub: 'interviews, calls, recordings',
-      text: 'Interviews, calls and other recordings, stored the same encrypted, write-once way.' },
+      text: 'Interviews, phone calls and other recordings.' },
     { id: 'stmts', x: X[0], y: 350, role: 'input', g: 'table', name: 'Bank statements', sub: 'CSV, Excel, PDF tables',
-      text: 'Bank and credit card statements as CSV or Excel exports, or PDFs whose tables Lumen finds. Each bank’s way of writing an e-transfer (ETFR, ETRF, EMT, TRF, SWIFT wires, “Send Money”) is read as a transfer, and the account holder named in the statement’s header labels the account. New: French statements (a Quebec bank’s “Relevé”, amounts written “10 750,00 $”, French month names) and credit card statements (previous and new balance owing, one amount a line) are read too. A statement’s lines are only used when they add up to its balances to the cent.' },
+      text: 'Bank and credit card statements, in English or French, as spreadsheets or PDFs.' },
     { id: 'phone', x: X[0], y: 446, role: 'input', g: 'phone', name: 'Phone & disk extractions', sub: 'messages, contacts, files',
-      text: 'Phone and computer extractions, including very large ones through bulk intake: messages, contacts, call logs, files and deleted data.' },
+      text: 'Messages, contacts, call history, files and deleted items taken from phones and computers.' },
 
-    { id: 'ocr', x: X[1], y: 158, role: 'read', g: 'scan', name: 'OCR & vision', sub: 'pages, handwritten notes', tag: 'new',
-      text: 'Reads every page into text, including scans and photos. On Lumen Local this runs on the PC, with a vision model for weak pages. A scan recognised as handwritten officer’s notes is read page by page by the vision model; the scan stays the original. New: the chat model is only paused for scanned pages once it has been idle for 10 minutes, so it is never stopped in the middle of an Appendix C or summary run. New: on Lumen Local a dedicated scan reader (PaddleOCR-VL, a small model on the PC) reads every scanned page first, about a second or two a page; on the test case’s scans it read far more of the words and numbers correctly than the older reader. The older reader still reads each page beside it to check the numbers. A line the scan reader was unsure of is written “[unreadable line]” instead of a guess, and a year it read once differently from the rest of the page is put right.' },
+    { id: 'ocr', x: X[1], y: 158, role: 'read', g: 'scan', name: 'OCR & vision', sub: 'pages, handwritten notes',
+      text: 'Turns every page into searchable text, including scans and handwriting. A line it cannot make out is marked unreadable, never guessed.' },
     { id: 'speech', x: X[1], y: 254, role: 'read', g: 'translate', name: 'Speech & translation', sub: 'transcripts, other languages',
-      text: 'Turns recordings into transcripts and translates text in other languages.' },
+      text: 'Turns recordings into transcripts and translates other languages.' },
     { id: 'txn', x: X[1], y: 350, role: 'read', g: 'rows', name: 'Transaction reader', sub: 'rows with exact amounts',
-      text: 'Turns statement rows into transactions with exact amounts, per account and currency. Anything it is unsure of waits for a person to accept it. It reads French headings, decimal commas (1 234,56), text dates, CR/DR and trailing minus signs, summary rows and files with no headings (on 600 hard made-up exports, amounts read right went from 313 to 599 and wrong signs from 14 to 0).' },
+      text: 'Turns each statement line into a payment with its exact amount and date. A statement is used only when its lines add up to its balances, and anything unclear waits for a person.' },
     { id: 'device', x: X[1], y: 446, role: 'read', g: 'device', name: 'Extraction reader', sub: 'messages, calls, deleted data',
-      text: 'Reads the extraction: messages, contacts and call logs. The Extraction map and the deleted-data card show what was found.' },
+      text: 'Sorts a phone download into messages, contacts and calls, deleted ones included.' },
     { id: 'kind', x: X[1], y: 542, role: 'read', g: 'tagdoc', name: 'Document recognition', sub: 'what each file is: 14 kinds',
-      text: 'Recognises each file as one of 14 kinds: bank statement, e-transfer, wire, bank affidavit, production order response, cheque, phone extraction, police report, officer’s notes, witness statement or interview, court document, invoice or receipt, e-mail, other. An officer’s decision comes first, then the folder the file is filed in, then a small model that sees only the file’s layout and whether approved title and file-name words appear, never the text. Officers can Correct it, and it can say “can’t tell”. New: 47 approved content words for officer’s notes, witness statements and interviews (fingerprint v5), and a scan with no text layer is judged on its OCR’d text. Trained on made-up documents; real ones will score lower at first. Being tested: six new kinds (crypto exchange records and others) read by a two-step reader, the new-kind check first and the current model for the old kinds; it beats the current model on every old kind but is just short of the bar on the new kinds, so it waits for Sean’s decision.' },
-    { id: 'names', x: X[1], y: 614, role: 'read', g: 'people', name: 'Names found in code', sub: 'people, companies, payees', tag: 'new',
-      text: 'As soon as a document is read, code (no AI) finds the people written the police way (“Sara KHAN”, “KHAN, Sara”), names after labels (Complainant:, Witness:, Statement of), companies by their legal ending (Ltd, Inc, Corp), banks, and the payers and payees of bank statements. Months, headings, ranks, abbreviations and statement noise are left out. A case always has its people and companies, model or no model (HARRIER-2026 named no one when its model jobs were cancelled). The AI then reads only what code left: the entity pass skips statement rows and fully covered passages (HARRIER: 25 model calls instead of about 130), and the relationship pass reads only passages naming two or more parties, with the names given.' },
+      text: 'Works out what each file is, such as a bank statement, a witness statement or a police report. The officer can correct it.' },
+    { id: 'names', x: X[1], y: 614, role: 'read', g: 'people', name: 'Names found in code', sub: 'people, companies, payees',
+      text: 'Picks out the people, companies and banks named in each document, without needing AI.' },
 
     { id: 'case', x: X[2], y: R[0], h: 670, role: 'case', g: 'lock', name: 'The case', sub: 'encrypted, case wall',
-      lines: ['Sealed under the case’s own key:', '• text and transcripts', '• transactions', '• what kind each file is', '• people, phones, places,', '   companies, accounts', '• search index', '• Breadcrumbs: every step,', '   by a person or the AI', '', 'Only case members can open it.', 'Every step goes in the ledger.'],
-      text: 'Everything read is sealed under the case’s own key: text, transcripts, transactions, what kind each document is, the people, companies, phones, places and accounts found in them, and a search index. Only members of the case can open it (the case wall), and every step is recorded in the case ledger, which the Breadcrumbs page shows.' },
+      lines: ['Locked with the case’s own key:', '• text and transcripts', '• payments', '• people, companies,', '   phones and accounts', '• a search index'],
+      text: 'Holds everything Lumen has read: the text, the payments, and the people and accounts found.' },
 
-    { id: 'fin', x: X[3], y: R[0], role: 'analysis', g: 'flow', name: 'Financial analysis', sub: 'money flow at a glance', tag: 'new',
-      text: 'Totals per currency, every account and transaction, and the money flow: three plain lines say where the money came from, where it went and the largest path; Graph type draws it as a Sankey, Chord, Heatmap, Pie, Bar or Sunburst; “Follow the money from” lights everything downstream of a payer; every view can be downloaded. New: click a party in any diagram to see who paid it and where its money went (Back or Esc returns); double-click an account, or a lit flow or ribbon, and its own window opens with its diagram and every transaction; the Sankey’s boxes can be dragged (Reset layout) and Enlarge gives it most of the window; the automatic pass no longer stalls the database. The page opens plain: the graph model’s marks (⚑ potential lead, ◆ victim) appear only when “Show what the graph model found” is ticked. The EXPLANATION tab has the AI gateway put the figures into plain words; an answer with a figure that is not in Lumen’s facts gets one retry, then is refused. Money is always added up by Lumen, never by AI.' },
-    { id: 'rules', x: X[3], y: R[1], role: 'analysis', g: 'rules', name: 'Lead checks (rules)', sub: 'known patterns, exact sums', tag: 'new',
-      text: 'Fixed checks across the accounts: money moved through several accounts, money pooled and sent on, money that came back, an outside party shared by several accounts, and the only link between two groups. Everyday life (bills, own banking, card purchases) is left out. Shown only when the officer ticks “Show what the graph model found”. New (rules v3): a common payer is a shared-party lead only at 5% or more of what the account received, which halved the false leads on no-scheme cases.' },
-    { id: 'gnn', x: X[3], y: R[2], role: 'analysis', g: 'gnn', name: 'Graph model (GNN)', sub: 'ratings, victim or suspect', tag: 'new',
-      text: 'Looks at the whole network of accounts at once (who pays whom, how much, how fast) and rates each account with plain reasons; a lead is “backed” when one of its accounts is rated high enough. A second step says whether a flagged account’s money looks like a victim’s (paid in, little back) or the suspect side. Its marks are shown only when the officer asks. Version v4 (approved by Sean on 30 November) looks at the direction of money (who paid an account and whom it paid) and gives a calibrated rating (“High, about N in 10”). It is trained only on made-up cases, runs inside Lumen, and never changes on its own: a new version is tested and approved first. New: version v5, the same design trained on more made-up cases, including cases written by outside authors and the new document kinds, rates suspects better than v4 on cases it never saw. Rules v3 and the model ship or roll back together.' },
-    { id: 'ent', x: X[3], y: R[3], role: 'analysis', g: 'people', name: 'Entities & associations', sub: 'who is linked to whom', tag: 'new',
-      text: 'People, companies, phones, addresses and accounts and how they connect: the People link chart, Associations, Org structure and Contacts. Four checks across documents point out, for example, a phone shared by people who never otherwise appear together. New: a passage naming more than 4 parties (a statement’s rows, a list) no longer counts as “named together”, and clicking an entity opens with a plain paragraph on who it is: its role, stated links, money paid and received, and the documents that name it.' },
+    { id: 'fin', x: X[3], y: R[0], role: 'analysis', g: 'flow', name: 'Financial analysis', sub: 'money flow at a glance',
+      text: 'Shows where the money came from and where it went. Lumen adds up every amount itself, so the totals are exact.' },
+    { id: 'rules', x: X[3], y: R[1], role: 'analysis', g: 'rules', name: 'Lead checks (rules)', sub: 'known patterns, exact sums',
+      text: 'Looks for money patterns common in fraud, such as money passed quickly through several accounts. Everyday spending, like bills, is ignored.' },
+    { id: 'gnn', x: X[3], y: R[2], role: 'analysis', g: 'gnn', name: 'Graph model (GNN)', sub: 'ratings, victim or suspect',
+      text: 'A trained model looks at all the accounts together, flags the ones that stand out with plain reasons, and helps tell a victim’s account from a suspect’s.' },
+    { id: 'ent', x: X[3], y: R[3], role: 'analysis', g: 'people', name: 'Entities & associations', sub: 'who is linked to whom',
+      text: 'Shows who is connected to whom, and points out surprising links, like two people sharing one phone.' },
     { id: 'chrono', x: X[3], y: R[4], role: 'analysis', g: 'clock', name: 'Chronology & summary', sub: 'timeline, Executive summary',
-      text: 'Dated events from every document on one timeline, and the Executive summary of the case.' },
+      text: 'Puts every dated event on one timeline and writes a short summary of the case.' },
     { id: 'search', x: X[3], y: R[5], role: 'analysis', g: 'book', name: 'Search & law library', sub: 'evidence, Criminal Code, cases',
-      text: 'Keyword search over the encrypted text and search by meaning, and the law library, with the Criminal Code, the Charter, other federal and Ontario acts, TPS public procedures and Supreme Court decisions on ITOs and searches.' },
-    { id: 'dcards', x: X[3], y: 686, role: 'analysis', g: 'doc', name: 'Document cards', sub: 'facts about each file, for AI', tag: 'new',
-      text: 'One short card per document, written by Lumen and not by AI: what kind it is, and for a bank statement the account, the period and how many transactions were read. The chat cites them as [D1], [D2]; the Executive summary is written with them; and Appendix C takes Lumen’s kind instead of guessing from the file name.' },
+      text: 'Searches the case by word or by meaning, and looks up the Criminal Code and key court decisions.' },
+    { id: 'dcards', x: X[3], y: 686, role: 'analysis', g: 'doc', name: 'Document cards', sub: 'facts about each file, for AI',
+      text: 'A short card for each document, so the AI can point to exactly where a fact came from.' },
 
     { id: 'card', x: X[4], y: 254, role: 'ai', g: 'leads', name: 'Links across accounts', sub: 'hidden until asked',
-      text: 'The leads drawn as a network like the Entities chart, hidden until the officer ticks “Show what the graph model found”. Click an account for its rating, its money pattern (victim or suspect side), money in and out, its leads and its transactions. Leads the graph model backs come first; the others are lower priority, never hidden. The AI gateway can explain them in plain words, figures checked. A lead is a pointer, never evidence.' },
+      text: 'Shows how the accounts link up, the ones worth a closer look first. These are leads for the officer, not evidence.' },
     { id: 'ai', x: X[4], y: 446, role: 'ai', g: 'chip', name: 'AI gateway', sub: 'local model on this PC',
-      text: 'Every AI call goes through one gateway: on Lumen Local, the local model on this PC (Qwen3.6 35B), so case data does not leave. Answers cite their sources, including the document cards, figures are checked against Lumen’s own numbers, and every call is ledgered. New: the loop guard stops only a real loop (a whole block repeated three times) and keeps the answer so far. From Financial analysis it gets the facts Lumen has already worked out and writes the EXPLANATION tab; from Links across accounts it explains the leads. A figure that is not in those facts gets one retry, then the answer is refused. It never adds up money.' },
-    { id: 'appc', x: X[4], y: R[5], role: 'ai', g: 'pen', name: 'Appendix C writer', sub: 'grounds, checked line by line', tag: 'new',
-      text: 'Builds a fact ledger from the documents (each with the kind on its document card), plans the sections, drafts each one, fills gaps, checks every claim against its source document, and quality-checks the result before export. New: prompts fitted to the model; Involved Parties written in code (complainants and recipient accounts as tables, banks, witnesses, persons of interest; no story); transactions moved to “Schedule A: Money Movements” after the Conclusion, with a code-written summary of the main flows in their place; routine statement lines grouped; long paragraphs split; repeated log lines summarized. Each paragraph is recorded with the facts it was written from. New: written to the model ITO’s format and checked by an ITO lint after every test run: points several complainants made are told once, items and times in order, every Appendix B item named in its own sentence, one date style, a witness’s “our” replaced by the business’s name, plain openers (“He stated …” says who). Test cases are run on a rented cloud GPU with the same model, made-up cases only, about 10–20 minutes a case instead of over an hour. New: when Appendix A is empty and the run adds the charges itself, they are checked against what the complainants paid (over or under $5,000) and corrected before any section is written; charges the officer chose are never changed, only flagged.' },
+      text: 'The one door all AI help goes through. The AI runs on the officer’s computer, so case information never leaves it, and its answers name their sources.' },
+    { id: 'appc', x: X[4], y: R[5], role: 'ai', g: 'pen', name: 'Appendix C writer', sub: 'grounds, checked line by line',
+      text: 'Drafts the part of a court application that gives the reasons for it, and checks that the charges match the amounts of money involved.' },
 
-    { id: 'reports', x: X[5], y: R[0], role: 'officer', g: 'pkg', name: 'Reports & court packages', sub: 'Word, PDF, Excel, signed', tag: 'new',
-      text: 'Figures come straight from Financial analysis, not through the AI. Reports and exports in Word, PDF and Excel, redacted exports, and signed court and disclosure packages that anyone can verify offline. New: the Breadcrumbs court export (PDF, Word, print, and now Excel) can list user actions, AI actions or both, with a check code on every page.' },
+    { id: 'reports', x: X[5], y: R[0], role: 'officer', g: 'pkg', name: 'Reports & court packages', sub: 'Word, PDF, Excel, signed',
+      text: 'Reports in Word, PDF and Excel, and sealed court packages that anyone can check are unchanged.' },
     { id: 'officer', x: X[5], y: 254, role: 'officer', g: 'shield', name: 'Officer review', sub: 'checks against the records',
-      text: 'The officer checks every lead and draft against the records before anything is sworn. Confirmed / Not relevant / Victim buttons on each lead and account, and Correct on each document’s kind, are kept per case, sealed and ledgered, and become labels for a future, tested model version. Victims are marked as victims, never as suspects.' },
+      text: 'The officer confirms or dismisses each finding, and checks every draft before it is sworn.' },
     { id: 'ito', x: X[5], y: 398, role: 'officer', g: 'ito', name: 'ITO & warrant forms', sub: 'Affiant: Appendices A to D',
-      text: 'Production orders and search warrants in Affiant: Appendices A, B, C and D and the Criminal Code forms. The search warrant ITO has its own format, and Forms 1 and 5 follow s. 487(1) word for word.' },
-    { id: 'link', x: X[5], y: 542, role: 'officer', g: 'link', name: 'Lumen link', sub: 'Affiant reads the case live', tag: 'new',
-      text: 'Affiant reads the case live, as the officer: the same case wall, every read of case content in the case ledger, no copies kept. Files dropped in Affiant land in the Lumen case, encrypted as they arrive. It passes on each document’s kind. New: Affiant’s clicks and time on each tab, each AI step’s documents and each paragraph edit (before and after) reach the case’s Breadcrumbs through it.' },
+      text: 'Affiant, Lumen’s sister program, prepares production orders and search warrant applications on the official court forms.' },
+    { id: 'link', x: X[5], y: 542, role: 'officer', g: 'link', name: 'Lumen link', sub: 'Affiant reads the case live',
+      text: 'Affiant reads the case straight from Lumen, behind the same lock, without keeping its own copies.' },
     { id: 'clock', x: X[5], y: 686, role: 'officer', g: 'house', name: 'Asset forfeiture', sub: 'C.L.O.C. submission',
-      text: 'The forfeiture submission: the officer’s notes, the form and synopsis, and the document cards.' },
-    { id: 'train', x: X[5], y: 842, role: 'officer', g: 'pkg', name: 'Training export', sub: 'numbers and labels only', tag: 'new',
-      text: 'Officers’ decisions and corrections as numbers and labels only: no names, no text, no ids, cases under random codes. An admin approves a case, the case’s owner exports it, and the admin combines the files in the browser without access to the case. Every step is ledgered. A new model version is trained, tested on held-out cases and approved before it ships; no model changes by itself.' },
+      text: 'Prepares the paperwork for seizing money or property linked to a crime.' },
+    { id: 'train', x: X[5], y: 842, role: 'officer', g: 'pkg', name: 'Training export', sub: 'numbers and labels only',
+      text: 'Officers’ decisions can help train better versions of Lumen, but only as numbers and labels, never names or text, and only after testing and approval.' },
 
     { id: 'xcase', x: X[1], y: 690, role: 'case', g: 'net', name: 'Seen in other cases', sub: 'same account, phone, e-mail',
-      text: 'Cross-case memory: Lumen keeps a sealed index of the identifiers in every case (bank accounts, phones, e-mails, people, companies, wallets) and says when one was seen in another case. Only tokens are stored, an officer sees details only for cases they hold, every lookup is ledgered, and purging a case removes its rows. Common names such as the police service are folded as “seen in many cases”.' },
-    { id: 'casenet', x: X[3], y: 842, role: 'analysis', g: 'net', name: 'Case network', sub: 'money + people in one graph', tag: 'new',
-      text: 'New: one picture per case that joins the money (accounts and payments) with the people, companies, phones, e-mails and addresses the documents name: who holds which account, what ties people and accounts, and who may be the same person (Same / Not the same, kept as labels). One box per name, one-off payees grouped, labels on pointing; Glass Harbour went from 109 boxes and 700 lines to 40 and 115. Every line says where it came from.' },
+      text: 'Tells an officer when the same account, phone number or person turns up in another case, without showing cases they are not on.' },
+    { id: 'casenet', x: X[3], y: 842, role: 'analysis', g: 'net', name: 'Case network', sub: 'money + people in one graph',
+      text: 'One picture joining the money with the people, companies and phones, showing who holds which account.' },
     { id: 'central', x: X[4], y: 842, role: 'plan', g: 'gnn', name: 'Central graph model', sub: 'one model over the case', tag: 'plan', tagText: 'LATER', plan: true,
-      text: 'Planned: one graph model over the whole case network, with the other models feeding it. It will suggest leads with reasons, mark accounts as victim or suspect side, and point out “may be the same person”.' },
+      text: 'One pattern finder for the whole case, combining the others.' },
     { id: 'mapper', x: X[1], y: 842, role: 'plan', g: 'cols', name: 'Learned column mapper', sub: 'from officers’ column choices', tag: 'plan', tagText: 'LATER', plan: true,
-      text: 'Planned: learns which column of a statement is which from officers’ own Choose-columns decisions, for layouts the fixed rules cannot read. It waits for enough real decisions; Lumen already collects them.' },
+      text: 'Learning to read new bank statement layouts from the choices officers make.' },
   ];
   const byId = Object.fromEntries(N.map((n) => [n.id, n]));
   const hOf = (n) => n.h ?? H;
@@ -418,7 +416,7 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
   const band = el('g', { class: 'band' }, ex);
   el('rect', { x: 30, y: 946, width: 1710, height: 46, rx: 8 }, band);
   el('text', { x: 50, y: 974 }, band).textContent = 'Case ledger';
-  el('text', { x: 150, y: 974, class: 'sub' }, band).textContent = 'Every upload, read, click, AI step (with the documents it read), edit (before and after), decision and export, in Lumen and Affiant, hash-chained. Breadcrumbs: people blue, AI red; PDF, Word, Excel.';
+  el('text', { x: 150, y: 974, class: 'sub' }, band).textContent = 'Every step, by a person or the AI, in Lumen and Affiant, is recorded and cannot be changed afterwards.';
 
   // the printed list: what each part does, by column of the diagram (the same texts as the details panel)
   const cols = document.getElementById('parts-cols');
@@ -500,13 +498,13 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
 
     // the story: one piece of evidence from left to right
     const STORY = [
-      ['input', 'Evidence comes in', 'Documents, scans, bank exports, recordings and phone extractions. Each file is encrypted with the case’s own key as it arrives, fingerprinted and stored write-once.'],
-      ['read', 'Lumen reads it', 'Every page is read into text, scans included, on the PC. Bank rows become transactions with exact amounts, and people, companies, phones and accounts are found by code.'],
-      ['case', 'Sealed into the case', 'Everything read is stored under the case’s key, behind the case wall. Only officers granted the case can open it.'],
-      ['analysis', 'Analysed', 'Lumen adds up the money itself and lays out where it went. Rule checks and the graph model point out leads to check, with their reasons.'],
-      ['ai', 'Drafted with AI', 'Through one gateway, the model on the PC drafts Appendix C and answers questions. Every sentence is checked against its source document.'],
-      ['officer', 'The officer decides', 'The officer checks, corrects and swears. ITOs, reports and forfeiture submissions go out, and decisions are kept for future, tested models.'],
-      ['ledger', 'All of it in the ledger', 'Every upload, read, AI step, edit and export is written to the hash-chained case ledger. If it isn’t in the ledger, it didn’t happen.'],
+      ['input', 'Evidence comes in', 'Officers add the case’s files, and each one is locked and kept exactly as it arrived.'],
+      ['read', 'Lumen reads it', 'Everything is turned into text and data, on the officer’s own computer.'],
+      ['case', 'Sealed into the case', 'What Lumen reads is stored under the case’s own lock, and only officers on the case can open it.'],
+      ['analysis', 'Analysed', 'Lumen lays out the money, the people and the events, and points out what is worth a closer look.'],
+      ['ai', 'Drafted with AI', 'An AI on the computer helps write and explain, and every sentence it writes is checked against its source.'],
+      ['officer', 'The officer decides', 'Nothing goes to court until the officer has checked it.'],
+      ['ledger', 'All of it in the ledger', 'Every step is written into the case’s record book, so nothing happens without a trace.'],
     ];
 
     // Sean 2026-12-05: a spoken explanation for each story step, and for any box clicked. Uses the browser's own voices
@@ -575,11 +573,11 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
     const zoomBox = (id) => zoomTo(frame([byId[id].el], 720));
     const zoomOut = () => zoomTo(FULL);
     // Sean 2026-12-05: what the voice says, in plain English for any listener (no figures, no codes); also the captions.
-    const PLAIN = {"story": ["Evidence comes in. An officer adds the files for a case: documents, scans, bank statements, recordings and phone downloads. Each one is locked as it arrives, and a copy of the original is kept exactly as it was.", "Lumen reads it. Lumen turns every page into text, even scanned paper. It reads bank statements line by line, and picks out the people, companies, phone numbers and accounts. This all happens on the officer's own computer.", "Sealed into the case. Everything Lumen read is stored inside the case, under the case's own lock. Only officers who are on the case can open it.", "Analysed. Lumen works out where the money came from and where it went. It adds up the amounts itself, so they are always exact. It also points out patterns worth a closer look, and explains why.", "Drafted with AI. An AI assistant on the computer helps write the court paperwork and answers questions about the case. Every sentence it writes is checked against the document it came from.", "The officer decides. The officer checks everything before anything goes to court. Lumen never decides for them. The officer's choices are kept, so future versions of Lumen can learn, but only after testing and approval.", "All of it in the ledger. Every step, from each file added to each word changed, is written into the case's record book. Nothing happens without leaving a trace."], "box": {"docs": "Documents and scans. Reports, statements, photos and scanned pages go in here. Each one is locked as it arrives and kept exactly as it was.", "audio": "Audio and video. Interviews, phone calls and other recordings, kept locked and unchanged, just like the documents.", "stmts": "Bank statements. Statements from banks and credit cards, in English or French. Lumen understands the different ways each bank writes things, like money transfers, so every payment is read the same way, and it only uses a statement's lines when they add up to the cent.", "phone": "Phone and computer downloads. Everything taken from a phone or computer: messages, contacts, call history, files, and even deleted items.", "ocr": "Reading the pages. Lumen turns every page into text it can search, even scans, photos and handwritten notes. Scanned pages are read by a reader made for them, and a line it cannot make out is marked as unreadable instead of guessed. The original page is always kept.", "speech": "Speech and translation. Recordings are turned into written transcripts, and anything in another language is translated.", "txn": "Reading the bank lines. Each line of a bank statement becomes a payment with its exact amount and date. If Lumen is ever unsure about a line, it asks a person to check it.", "device": "Reading phone downloads. Lumen sorts out the messages, contacts and calls from a phone, and shows what was found, including deleted items.", "kind": "Recognising each document. Lumen works out what each file is: a bank statement, a witness statement, a police report, a cheque, and so on. The officer can always correct it.", "names": "Finding the names. As soon as a document is read, Lumen picks out the people, companies and banks named in it, so every case has its list of who is involved.", "case": "The case. Everything Lumen reads is stored here, locked with the case's own key. Only officers on the case can open it, and every step is recorded.", "fin": "Following the money. Lumen shows where the money came from and where it went, account by account. It adds up the amounts itself, so the totals are always exact.", "rules": "Pattern checks. Lumen looks for money patterns that are often seen in fraud, like money passed quickly through several accounts. Everyday spending, like bills and shopping, is left out.", "gnn": "The pattern finder. A trained model looks at all the accounts together and points out the ones that stand out, with plain reasons. It also helps tell a victim's account from a suspect's.", "ent": "People and connections. This shows who is connected to whom: people, companies, phones, addresses and accounts. It can point out surprising links, like two people sharing one phone.", "chrono": "Timeline and summary. Every dated event from every document, on one timeline, plus a short summary of the whole case.", "search": "Search and the law library. Search all the case documents by word or by meaning, and look up the law, including the Criminal Code and key court decisions.", "dcards": "Document cards. A short card for every document, saying what it is. The AI uses these cards to point to exactly where a fact came from.", "card": "Links across accounts. A picture of how the accounts are connected, with the ones worth a closer look shown first. These are only pointers for the officer, never evidence on their own.", "ai": "The AI assistant. All AI help goes through one door. On the officer's computer, the AI runs locally, so case information never leaves. Its answers point to their sources, and every use is recorded.", "appc": "Writing the grounds. Lumen helps write the part of a court application that explains the reasons for it. It lists the facts, drafts each section, and checks every sentence against its source. It also checks that the charges fit the amounts of money involved.", "reports": "Reports and court packages. Lumen produces reports in Word, PDF and Excel, and sealed packages for court that anyone can check have not been changed.", "officer": "The officer's review. The officer checks every finding and every draft before anything is sworn. They can confirm a finding, dismiss it, or mark someone as a victim.", "ito": "Court applications. Lumen's sister program, Affiant, prepares production orders and search warrant applications, using the official court forms.", "link": "The link to Affiant. Affiant reads the case directly from Lumen, behind the same lock, without keeping copies. Everything it does is recorded in the case too.", "clock": "Asset forfeiture. The paperwork for seizing money or property linked to a crime, built from the officer's notes and the document cards.", "train": "Learning safely. The officer's decisions can help train better versions of Lumen, but only as numbers and labels, never names or text. A new version is always tested and approved first.", "xcase": "Seen in other cases. Lumen can tell an officer when the same bank account, phone number or person has turned up in another case, without showing details of cases they are not on.", "casenet": "The case map. One picture that joins the money with the people, companies and phones in the case, showing who holds which account, and how everything ties together.", "central": "Coming later: one pattern finder for the whole case, bringing all the others together.", "mapper": "Coming later: Lumen will learn to read new bank statement layouts from the choices officers make."}};
+    const PLAIN = {"story":["Evidence comes in. Officers add the case's files, and each one is locked and kept exactly as it arrived.","Lumen reads it. Everything is turned into text and data, on the officer's own computer.","Sealed into the case. What Lumen reads is stored under the case's own lock, and only officers on the case can open it.","Analysed. Lumen lays out the money, the people and the events, and points out what is worth a closer look.","Drafted with AI. An AI on the computer helps write and explain, and every sentence it writes is checked against its source.","The officer decides. Nothing goes to court until the officer has checked it.","All of it in the ledger. Every step is written into the case's record book, so nothing happens without a trace."],"box":{"docs":"Documents and scans. Reports, statements, photos and scanned pages.","audio":"Audio and video. Interviews, phone calls and other recordings.","stmts":"Bank statements. Bank and credit card statements, in English or French, as spreadsheets or PDFs.","phone":"Phone and computer downloads. Messages, contacts, call history, files and deleted items taken from phones and computers.","ocr":"Reading the pages. Turns every page into searchable text, including scans and handwriting. A line it cannot make out is marked unreadable, never guessed.","speech":"Speech and translation. Turns recordings into transcripts and translates other languages.","txn":"Reading the bank lines. Turns each statement line into a payment with its exact amount and date. A statement is used only when its lines add up to its balances, and anything unclear waits for a person.","device":"Reading phone downloads. Sorts a phone download into messages, contacts and calls, deleted ones included.","kind":"Recognising each document. Works out what each file is, such as a bank statement, a witness statement or a police report. The officer can correct it.","names":"Finding the names. Picks out the people, companies and banks named in each document, without needing AI.","case":"The case. Holds everything Lumen has read: the text, the payments, and the people and accounts found.","xcase":"Seen in other cases. Tells an officer when the same account, phone number or person turns up in another case, without showing cases they are not on.","fin":"Following the money. Shows where the money came from and where it went. Lumen adds up every amount itself, so the totals are exact.","rules":"Pattern checks. Looks for money patterns common in fraud, such as money passed quickly through several accounts. Everyday spending, like bills, is ignored.","gnn":"The pattern finder. A trained model looks at all the accounts together, flags the ones that stand out with plain reasons, and helps tell a victim's account from a suspect's.","ent":"People and connections. Shows who is connected to whom, and points out surprising links, like two people sharing one phone.","chrono":"Timeline and summary. Puts every dated event on one timeline and writes a short summary of the case.","search":"Search and the law library. Searches the case by word or by meaning, and looks up the Criminal Code and key court decisions.","dcards":"Document cards. A short card for each document, so the AI can point to exactly where a fact came from.","casenet":"The case map. One picture joining the money with the people, companies and phones, showing who holds which account.","card":"Links across accounts. Shows how the accounts link up, the ones worth a closer look first. These are leads for the officer, not evidence.","ai":"The AI assistant. The one door all AI help goes through. The AI runs on the officer's computer, so case information never leaves it, and its answers name their sources.","appc":"Writing the grounds. Drafts the part of a court application that gives the reasons for it, and checks that the charges match the amounts of money involved.","reports":"Reports and court packages. Reports in Word, PDF and Excel, and sealed court packages that anyone can check are unchanged.","officer":"The officer's review. The officer confirms or dismisses each finding, and checks every draft before it is sworn.","ito":"Court applications. Affiant, Lumen's sister program, prepares production orders and search warrant applications on the official court forms.","link":"The link to Affiant. Affiant reads the case straight from Lumen, behind the same lock, without keeping its own copies.","clock":"Asset forfeiture. Prepares the paperwork for seizing money or property linked to a crime.","train":"Learning safely. Officers' decisions can help train better versions of Lumen, but only as numbers and labels, never names or text, and only after testing and approval.","central":"Coming later. One pattern finder for the whole case, combining the others.","mapper":"Coming later. Learning to read new bank statement layouts from the choices officers make."}};
     const rest = (t) => t.replace(/^[^.]*\.\s*/, '') || t;
     const prog = document.getElementById('prog');
     STORY.forEach(() => { const i = document.createElement('i'); i.appendChild(document.createElement('b')); prog.appendChild(i); });
-    const capK = document.getElementById('cap-k'), capT = document.getElementById('cap-t'), play = document.getElementById('play');
+    const capK = document.getElementById('cap-k'), capT = document.getElementById('cap-t');
     const band = document.querySelector('#extra .band');
     let step = -1, timer = null, bursts = null;
     const clear = () => {
@@ -620,19 +618,18 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
     };
     const stop = () => {
       clearTimeout(timer); clear(); story = null; step = -1; hush(); zoomOut(); tourMode = false;
-      play.innerHTML = '&#9654; Play the story'; tourB.innerHTML = '&#9654; Full tour, every box';
-      capK.textContent = ''; capT.textContent = 'Click any box to see what it does, or play the story again.';
+      tourB.innerHTML = '&#9654; Take the tour';
+      capK.textContent = ''; capT.textContent = 'Click any box to see what it does, or take the tour.';
     };
     let tourMode = false, tick2 = 0;
     const tourB = document.getElementById('tour');
     const begin = (tour, btn) => { if (story) { stop(); return; } clickSeq++; tourMode = tour; story = true; btn.innerHTML = '&#10073;&#10073; Stop'; go(0); };
-    play.addEventListener('click', () => begin(false, play));
     tourB.addEventListener('click', () => begin(true, tourB));
     const mo = document.getElementById('motion');
     const setMotion = (v) => { on = v; mo.textContent = v ? 'Motion on' : 'Motion off'; mo.setAttribute('aria-pressed', String(v)); svg.classList.toggle('anim', v && !svg.classList.contains('pre')); };
     mo.addEventListener('click', () => setMotion(!on));
     setMotion(on);
-    if (on) setTimeout(() => { if (!story) play.click(); }, 4200); // the story starts by itself once, after the boxes arrive
+    // Sean 2026-12-07: no automatic story; the tour starts when the reader asks for it
   }
 })();
 </script>
