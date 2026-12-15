@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lumen: the program and its neural networks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --fg: #18212e; --muted: #5a6474; --line: #d4dae3;
+  --ship: #2e7d32; --wait: #a86400; --no: #6b7280; --accent: #1f5fbf;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #11161d; --surface: #19202a; --fg: #e6eaf0; --muted: #9aa4b2; --line: #2c3542;
+  --ship: #5cb860; --wait: #e0a33a; --no: #8b94a3; --accent: #5b93ef; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 1rem; line-height: 1.55; margin: 0; padding: 2rem 1.25rem 4rem; }
+main { max-width: 60rem; margin: 0 auto; }
+h1 { font-family: var(--font-display); font-size: 2rem; line-height: 1.15; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 1.35rem; margin: 2.5rem 0 .6rem; text-wrap: balance; }
+h3 { font-family: var(--font-display); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+p, li { max-width: 70ch; }
+.lede { color: var(--muted); margin: .5rem 0 0; }
+nav { margin: 1rem 0 0; display: flex; gap: 1rem; flex-wrap: wrap; }
+a { color: var(--accent); }
+.card { background: var(--surface); border: .0625rem solid var(--line); border-radius: .75rem; padding: 1rem 1.25rem; margin: .75rem 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .75rem; }
+.grid .card { margin: 0; }
+.card h3 { margin-top: 0; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); border: .0625rem solid var(--line); border-radius: .75rem; overflow: hidden; font-size: .94rem; }
+th, td { text-align: left; padding: .55rem .75rem; border-bottom: .0625rem solid var(--line); vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 700; background: color-mix(in srgb, var(--line) 35%, var(--surface)); }
+tr:last-child td { border-bottom: 0; }
+.tag { display: inline-block; font-size: .78rem; font-weight: 700; padding: .05rem .5rem; border-radius: 1rem; border: .0625rem solid currentColor; white-space: nowrap; }
+.ship { color: var(--ship); } .wait { color: var(--wait); } .no { color: var(--no); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { color: var(--muted); font-size: .92rem; }
+.wrap { overflow-x: auto; }
+</style>
+<main>
+  <header>
+    <h1>Lumen: the whole program, and its neural networks</h1>
+    <p class="lede">An outline of what Lumen is and how it fits together, followed by a plain account of the neural-network work done on 14 and 15 December 2026: what was built, what was trained, what was tested, and what reached the program. 15 December 2026.</p>
+    <nav aria-label="Pages"><a href="./">How information flows through Lumen (the diagram)</a><a href="#networks">Jump to the neural networks</a></nav>
+  </header>
+
+  <h2 id="outline">1. What Lumen is</h2>
+  <p>Lumen is an evidence and financial-crime case platform for a police financial crimes unit. Four programs share one sign-in, one database and one case wall:</p>
+  <div class="grid">
+    <div class="card"><h3>Lumen (Prism)</h3><p>Cases and documents: reading scans and recordings, finding people and accounts, the money flow, the Executive summary, Financial analysis, the chronology, reports and court packages.</p></div>
+    <div class="card"><h3>Affiant</h3><p>Drafts production-order and search-warrant applications on the official court forms, including Appendix C, the grounds. It reads the case straight from Lumen.</p></div>
+    <div class="card"><h3>Asset Forfeiture (C.L.O.C.)</h3><p>Prepares the paperwork for seizing money or property linked to a crime.</p></div>
+    <div class="card"><h3>Lumen Local</h3><p>The same code as one Windows desktop app for a single officer. It brings its own database, text reader and AI models, so case information never leaves the computer.</p></div>
+  </div>
+
+  <h3>How a case moves through it</h3>
+  <ol>
+    <li><strong>Evidence comes in:</strong> documents and scans, recordings, bank statements, phone and computer extractions. Each file is locked and kept exactly as it arrived.</li>
+    <li><strong>Lumen reads it:</strong> pages become text (including handwriting), recordings become transcripts, statement lines become payments with exact amounts, phone downloads become messages, contacts and calls. Each file's kind is recognised, and people, companies and accounts are picked out.</li>
+    <li><strong>It is sealed into the case:</strong> everything is stored under the case's own key, behind the case wall, and every action is written to the case ledger.</li>
+    <li><strong>It is analysed:</strong> the money flow with exact totals, lead checks (known fraud patterns), the graph model (which accounts stand out, and whether they look like a victim's or a suspect's), people and their links, the timeline, and search across the case and the law library.</li>
+    <li><strong>The AI helps, under control:</strong> all AI goes through one gateway, runs on the officer's computer in Lumen Local, names its sources, and never does the arithmetic: Lumen adds the money up itself.</li>
+    <li><strong>The officer decides:</strong> every finding is a lead to confirm or dismiss. Reports, court packages and Affiant's applications go out only after the officer has checked them.</li>
+  </ol>
+
+  <h3>The rules every part follows</h3>
+  <ul>
+    <li><strong>Case wall:</strong> an officer only ever sees cases they are on.</li>
+    <li><strong>Encryption:</strong> case content is sealed with the case's own key.</li>
+    <li><strong>Ledger:</strong> every change and every read of evidence is recorded in a tamper-evident chain.</li>
+    <li><strong>AI through one door:</strong> every AI call is recorded, and money is always summed exactly in code.</li>
+    <li><strong>Synthetic data in development:</strong> nothing real is used to build or test Lumen.</li>
+    <li><strong>Models change only by approved release:</strong> a model learns from real cases only through the approved training export (numbers and labels, never names or text), is tested, recorded in the model register and approved before it ships. Nothing learns by itself while in use.</li>
+  </ul>
+
+  <h2 id="networks">2. The neural networks work (14 and 15 December 2026)</h2>
+  <p>A plan listed 31 small neural networks that could help Lumen. We worked through it in order: first the ones that need no training (ready-made open models), then small models trained on made-up cases.</p>
+
+  <h3>Where the training cases came from, and why</h3>
+  <div class="card">
+    <p>Anthropic's terms do not allow Claude's own writing to be used to train AI models without permission. Many of Lumen's earlier made-up training cases had been written by Claude, so we stopped training on them. Instead, Sean had a different AI (OpenAI Codex) write three new sets of made-up cases from a brief: bank-statement cases with answer keys, 1,600 documents of 20 kinds, 1,200 bank statements in many layouts, and 750 cases of name spellings. Each set states that no Claude output was used. Claude wrote the training code, checked the cases with Lumen's own readers, trained the models and tested them.</p>
+    <p>The older Claude-written sets are now used only to test models, never to train them. The LoRA (fine-tuning the drafting model) is not allowed on Claude-written answers; it waits for Appendix C examples written by a person or another AI.</p>
+    <p>To test honestly, each model was trained on two of the three sets and scored on the third, which it had never seen, then rotated so every set was tested once.</p>
+  </div>
+
+  <h3>What each network is and where it stands</h3>
+  <div class="wrap">
+  <table>
+    <thead><tr><th scope="col">Network</th><th scope="col">What it does</th><th scope="col">Result</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      <tr><td>Voice activity detection (N07)</td><td>Skips silence and background noise before a recording is transcribed.</td><td>A test recording transcribed about 2.4 times faster, with correct timestamps.</td><td><span class="tag ship">In Lumen</span></td></tr>
+      <tr><td>Money picture categories (N10)</td><td>Picture search on a phone download can find banking app screens, crypto wallets and QR codes, bank cards, cheques, receipts and gift cards, chat screenshots and maps.</td><td>Each category found its pictures in a synthetic phone extraction.</td><td><span class="tag ship">In Lumen</span></td></tr>
+      <tr><td>Name finder (N05)</td><td>An open model (GLiNER) that reads the text and adds people and companies the fixed rules miss. Its names are only proposed; the officer confirms them.</td><td>About 55 extra names across four test cases, most of them real, such as a person named 11 times whom the rules missed.</td><td><span class="tag ship">In Lumen, off unless switched on</span></td></tr>
+      <tr><td>Re-ranking (N24)</td><td>Puts the most relevant passages first for the AI.</td><td>Already switched on; nothing to build.</td><td><span class="tag ship">In Lumen</span></td></tr>
+      <tr><td>Column mapper (N03)</td><td>Reads a bank statement layout it has never seen and suggests which column is the date, the amounts and the balance.</td><td>On statements it had never seen, the fixed rules got 57-67% fully right; where the rules came up short the mapper was right 184 times out of 186, and it never overrode rules that were right.</td><td><span class="tag ship">In Lumen (new)</span></td></tr>
+      <tr><td>Same-person matcher (N14)</td><td>Suggests when two spellings are the same person, like "MERCER, Kyle" and "K. Mercer".</td><td>The rules alone found 54-61% of the spellings that belong together; with the matcher, 85-95%. Its added suggestions were right 92-97% of the time.</td><td><span class="tag ship">In Lumen (new)</span></td></tr>
+      <tr><td>Language detection (N28)</td><td>Google's open CLD3 detector recognises which language a text is in, so foreign-language material is offered for translation.</td><td>88 of 90 of Google's test sentences named correctly (the old guesser named 36). Tuned so made-up names in English documents do not set it off.</td><td><span class="tag ship">In Lumen (new)</span></td></tr>
+      <tr><td>Document kind v7 (N04)</td><td>Works out what each file is.</td><td>Much better on the new cases (83% against 67%), but worse on an older set written in a different style (58%). Each version is best on its own writer's style, so it is not a clear improvement yet.</td><td><span class="tag no">Not shipped; needs a second writer's documents</span></td></tr>
+      <tr><td>Graph model v7 (N19 retrain)</td><td>Rates which accounts stand out.</td><td>Much better on two of the three new sets, but it failed on the third, which was written differently. The current model (v6) stays.</td><td><span class="tag no">Not shipped</span></td></tr>
+      <tr><td>Links across accounts (N20)</td><td>Suggests which accounts belong together.</td><td>Only a little better than the existing rule on two sets, worse on the third, and worse when combined with the rule.</td><td><span class="tag no">Not shipped</span></td></tr>
+      <tr><td>Account behaviour (N17)</td><td>Reads each account's whole history as a sequence.</td><td>Training and testing on the new cases.</td><td><span class="tag wait">Being tested</span></td></tr>
+      <tr><td>Central graph model (N27)</td><td>One model learning from many real, approved cases.</td><td>The way in is built: an officer can include a case's money graph in the training export, as shuffled numbers only, and a tool refuses to train without a named approver, at least 30 cases and a 20% blind test.</td><td><span class="tag wait">Waiting for approval to use real cases</span></td></tr>
+      <tr><td>Signature comparison (N31)</td><td>Says only whether an examiner may want to look at two signatures; never "match" or "forged", and never in Appendix C.</td><td>Approved for building; the research tool is written and waits for made-up signatures. It ships only if a forensic document examiner agrees.</td><td><span class="tag wait">Waiting for training cases</span></td></tr>
+      <tr><td>Cheque reader (N30)</td><td>Reads the number line at the bottom of a cheque and checks the amount in figures against the amount in words.</td><td>A brief for the other AI asks for 3,000 made-up cheques with answer keys.</td><td><span class="tag wait">Waiting for training cases</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">More networks wait on briefs already written for the other AI: bank memo types, message triage, sentence relations, page and table reading, cases with phones, IP addresses and crypto wallets, and Appendix C examples.</p>
+
+  <h3>What an officer notices</h3>
+  <ul>
+    <li><strong>Statements with unusual layouts</strong> come in with the columns already suggested; the officer still confirms them on the mapping screen.</li>
+    <li><strong>The names list</strong> offers more "same person" merges, each labelled as suggested by the matcher, and flags rule suggestions the matcher doubts. Nothing is merged without the officer.</li>
+    <li><strong>Foreign-language documents</strong> are spotted more reliably and offered for translation.</li>
+    <li><strong>The money flow and the entity graphs look exactly as before.</strong> None of these networks adds anything to those pictures; merging duplicate names, when the officer accepts it, only makes the graph tidier.</li>
+    <li>Every suggestion is recorded in the case ledger with the model and version that made it.</li>
+  </ul>
+
+  <h3>How each model reached Lumen</h3>
+  <ol>
+    <li>Trained only on made-up cases written by another AI, with no Claude output.</li>
+    <li>Scored on a set it had never seen, against the rules Lumen already had.</li>
+    <li>Shipped only where it clearly improved Lumen; the others were left out and their results recorded.</li>
+    <li>Entered in the model register with its training data, scores and approver (Sean, 15 December 2026).</li>
+    <li>All of Lumen's tests run (no new failures), the database backed up, then built into the Lumen Local installer.</li>
+  </ol>
+</main>
