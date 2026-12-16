@@ -129,6 +129,7 @@ tr:last-child td { border-bottom: 0; }
       <tr><td>Videos in picture search (N29)</td><td>Picture search on a phone download also finds videos, by a frame from the middle of each.</td><td>A made-up video was found and indexed; a broken one was counted and skipped.</td><td><span class="tag ship">In Lumen</span></td></tr>
       <tr><td>Page sorter (N01)</td><td>Would sort each page as text, table, form, picture or cheque before reading it.</td><td>Near perfect on its own writer’s pages, but on another set it called 292 of 352 scanned text pages “pictures”: it learned how one writer’s pages look.</td><td><span class="tag no">Not shipped</span></td></tr>
       <tr><td>Sentence relations (N15)</td><td>Would read who is linked to whom in a sentence (sent money to, director of, uses phone) before the AI does.</td><td>Retrained on two writers and tested on Qwen’s sentences: 87% right (up from 47%), but sentences saying someone did <em>not</em> do something were 88% right (the bar is 90%) and “allegedly” sentences only 62%.</td><td><span class="tag no">Not shipped</span></td></tr>
+      <tr><td>Event and date tagger (N16)</td><td>Would mark events and dates before the AI reads a document.</td><td>Not built: the AI already does this, and there is no second writer to test one. Checking Lumen’s own date reader against Qwen’s passages found that French dates (“le 12 janvier 2024”) were not read; they are now. Every other clear date was read exactly.</td><td><span class="tag ship">Date fix in Lumen</span></td></tr>
       <tr><td>Message triage (N11)</td><td>Would flag chat messages about payments, account numbers, codes and cash.</td><td>Retrained on two writers and tested on Qwen’s chats: it finds most money messages, but its top-ranked messages were right only about a third of the time (the bar was 90%).</td><td><span class="tag no">Not shipped</span></td></tr>
       <tr><td>Unusual activity (N23, research)</td><td>Would score how unusual an account looks compared with ordinary made-up accounts.</td><td>It spotted involved accounts barely better than chance (0.47–0.59, where 0.5 is a coin toss); the graph model scores 0.68–0.78. Kept as research only, as planned.</td><td><span class="tag no">Not shipped</span></td></tr>
       <tr><td>Documents that belong together (N21) and crypto tracing (N22)</td><td>Would suggest documents about the same scheme, and mark exchange deposit addresses, same owner and peel chains in a wallet trace.</td><td>Codex’s case set has no answers for which documents belong together, and its crypto traces are only one or two hops long. Needs a new labelled set from a non-Claude writer.</td><td><span class="tag wait">Needs data</span></td></tr>
@@ -136,7 +137,7 @@ tr:last-child td { border-bottom: 0; }
     </tbody>
   </table>
   </div>
-  <p class="note">Still to come: the event tagger test, and new labelled sets for document links, crypto traces and Appendix C examples (for the LoRA), each written by a non-Claude AI.</p>
+  <p class="note">Still to come: new labelled sets for document links, crypto traces and Appendix C examples (for the LoRA), each written by a non-Claude AI.</p>
 
   <h3>What an officer notices</h3>
   <ul>
