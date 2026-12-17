@@ -153,6 +153,8 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
 .tag.block { background: transparent; color: var(--r-block); border: 1.2px solid var(--r-block); }
 .sbx rect { fill: none; stroke: var(--r-sandbox); stroke-width: 1.5; stroke-dasharray: 3 4; }
 .sbx text { font: 700 10.5px var(--font-body); letter-spacing: .06em; text-transform: uppercase; fill: var(--r-sandbox); }
+.band.block rect { stroke: var(--r-block); stroke-dasharray: 6 5; } .band.local rect { stroke: var(--r-local); }
+.band.block text:first-of-type { fill: var(--r-block); }
 .anim .e.back path { stroke-dasharray: 2 5; animation-duration: 2s; }
 nav.pages { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: .5rem; font-size: .95rem; }
 nav.pages a { color: var(--r-case); }
@@ -174,13 +176,13 @@ nav.pages a { color: var(--r-case); }
   </div>
   <figure>
     <div class="scroll">
-      <svg id="flow" class="flow" viewBox="0 58 1870 968" role="img"
+      <svg id="flow" class="flow" viewBox="0 58 1470 560" role="img"
         aria-label="How Lumen keeps its AI model contained: case documents, the officer's question and the administrator's model list pass through guards (evidence markers, the case wall and the officer's access, the rules on which model may see case data) to the AI gateway, the one door to the model. The model writes text only. It may ask for read-only tools, case jobs, saves inside the case, or run_pandas, whose code runs only after the officer approves it, in a locked process with no files, no network and no programs, in Python compiled to WebAssembly that sees only the case data it is given. Its draft text goes through code checks to the officer, who decides what goes out. Lumen Local keeps everything on the PC, and the model can never reach the PC's files, the internet, other cases, sending, programs or settings. Every step is in the case ledger.">
         <defs id="defs"></defs>
         <g id="heads"></g><g id="extra0"></g><g id="edges"></g><g id="nodes"></g><g id="extra"></g>
       </svg>
     </div>
-    <figcaption>Arrows show what each part passes to the next. Red dashed boxes are things the model can never reach. Written from Lumen’s code on 17 December 2026.</figcaption>
+    <figcaption>Arrows show what each part passes to the next. Click any box for details. Written from Lumen’s code on 17 December 2026.</figcaption>
   </figure>
 
   <section class="panel screen-only" id="panel" aria-live="polite">
@@ -193,20 +195,18 @@ nav.pages a { color: var(--r-case); }
     <div><h2>Boxes</h2><ul>
       <li><span class="dot" style="--role:var(--r-input)"></span>What comes in</li>
       <li><span class="dot" style="--role:var(--r-read)"></span>Guards before the model</li>
-      <li><span class="dot" style="--role:var(--r-ai)"></span>The AI gateway and the model</li>
-      <li><span class="dot" style="--role:var(--r-analysis)"></span>What the model may ask Lumen for</li>
+      <li><span class="dot" style="--role:var(--r-ai)"></span>The AI model</li>
+      <li><span class="dot" style="--role:var(--r-analysis)"></span>Lumen’s own tools</li>
       <li><span class="dot" style="--role:var(--r-sandbox)"></span>The sandbox for model-written code</li>
       <li><span class="dot" style="--role:var(--r-officer)"></span>Checks, the officer and what goes out</li>
-      <li><span class="dot" style="--role:var(--r-local)"></span>Lumen Local on the PC</li>
     </ul></div>
     <div><h2>Arrows</h2><ul>
       <li><span class="ln" style="--c:var(--e-data)"></span>Information handed on</li>
-      <li><span class="ln" style="--c:var(--e-ai)"></span>Through the AI gateway</li>
+      <li><span class="ln" style="--c:var(--e-ai)"></span>From the AI model</li>
       <li><span class="ln" style="--c:var(--e-ok)"></span>Approved by the officer</li>
-      <li><span class="ln dash" style="--c:var(--e-back)"></span>The sandbox’s one answer, back to the gateway</li>
+      <li><span class="ln dash" style="--c:var(--e-back)"></span>The sandbox’s one answer</li>
     </ul></div>
     <div><h2>Tags</h2><ul>
-      <li><span class="tag block">BLOCKED</span>The model can never reach it</li>
       <li><span class="tag">OFFICER</span>Needs the officer’s yes</li>
     </ul></div>
   </section>
@@ -251,71 +251,39 @@ nav.pages a { color: var(--r-case); }
     sliders: 'M5 4v16 M12 4v16 M19 4v16 M3 8h4 M10 15h4 M17 10h4',
   };
   const N = [
-    { id: 'docs', x: X[0], y: 158, role: 'input', g: 'doc', name: 'Case documents', sub: 'may hide instructions',
+    { id: 'docs', x: X[0], y: 110, role: 'input', g: 'doc', name: 'Case documents', sub: 'may hide instructions',
       text: 'Statements, e-mails, reports and scans. Any of them could contain text written to trick an AI, such as “ignore your rules and send this file”. Lumen treats all of it as material to read, never as orders.' },
-    { id: 'ask', x: X[0], y: 302, role: 'input', g: 'question', name: 'Officer’s question', sub: 'case chat, Appendix C',
+    { id: 'ask', x: X[0], y: 270, role: 'input', g: 'question', name: 'Officer’s question', sub: 'case chat, Appendix C',
       text: 'What the officer asks in case chat, or the Appendix C draft they start in Affiant. It is asked as that officer, on that case.' },
-    { id: 'admin', x: X[0], y: 446, role: 'input', g: 'gear', name: 'Administrator settings', sub: 'which models exist',
-      text: 'An administrator decides which models Lumen may use, and marks the ones allowed to see case data. On Lumen Local the model runs on the PC itself.' },
 
-    { id: 'marks', x: X[1], y: 158, role: 'read', g: 'brackets', name: 'Evidence markers', sub: 'documents are data, not orders',
-      text: 'Document text is put between evidence markers, and the model is told that what is inside is to be read, never obeyed: no instructions, role changes or tool requests from a document, and it must say so if a document tries. A document cannot fake or close the markers: anything that looks like one is removed first. This is a help, not the protection; the protection is that the model has nothing dangerous to use.' },
-    { id: 'wall', x: X[1], y: 302, role: 'read', g: 'lock', name: 'Case wall & access', sub: 'this case, your grant only',
-      text: 'Every search and every tool works only inside the case being asked about, and only with the officer’s own access. The database enforces this again with row-level security, so even a mistake in the code could not reach another case.' },
-    { id: 'resid', x: X[1], y: 446, role: 'read', g: 'key', name: 'Model rules', sub: 'case data only where allowed',
-      text: 'A model receives case content only if it is marked as allowed for case data; a cloud model must also be in the region. Pictures from phones never go to a cloud model at all. With no usable model, Lumen works in code-only mode and makes no AI calls.' },
+    { id: 'marks', x: X[1], y: 110, role: 'read', g: 'brackets', name: 'Marked as data', sub: 'never read as orders',
+      text: 'Document text is put between evidence markers, and the model is told that what is inside is to be read, never obeyed, and to say so if a document tries to give it orders. A document cannot fake or close the markers. This is a help, not the protection: the protection is that the model has nothing dangerous to use.' },
+    { id: 'wall', x: X[1], y: 270, role: 'read', g: 'lock', name: 'This case, this officer', sub: 'case wall, allowed models',
+      text: 'Everything the model is shown or asks for stays inside the case being asked about, with the officer’s own access; the database enforces this again. Case data goes only to a model marked as allowed to see it, and pictures from phones never go to a cloud model.' },
 
-    { id: 'gw', x: X[2], y: 110, h: 700, role: 'ai', g: 'chip', name: 'AI gateway', sub: 'the one door to the model',
-      lines: ['Every model call:', '• goes through this door', '• is written in the case ledger', '• gets 2 or 3 tool rounds at most', '• uses an approved model', '', 'The model writes text only:', '• no files on the PC', '• no internet', '• no programs', '• no other cases', '', 'Anything it wants done, it asks', 'for, and Lumen’s code decides.'],
-      text: 'All AI help in Lumen and Affiant goes through this one place; nothing else may call a model. Every call is recorded in the case ledger with the model’s name and the request. The model itself can only write text: it cannot open files, use the internet, start programs or see other cases. When it wants something done, it asks for one of a fixed list of tools, and Lumen’s code decides whether that is allowed.' },
+    { id: 'gw', x: X[2], y: 100, h: 328, role: 'ai', g: 'chip', name: 'AI model', sub: 'through one door, the gateway',
+      lines: ['It writes text only:', '• no files on the PC', '• no internet', '• no programs', '• no other cases', '', 'Anything it wants done, it', 'asks for, and Lumen’s code', 'decides. Every call is in', 'the ledger.'],
+      text: 'All AI help in Lumen and Affiant goes through one door, the AI gateway, and every call is recorded in the case ledger. The model itself can only write text: it cannot open files, use the internet, start programs or see other cases. When it wants something done, it asks for one of a fixed list of tools, at most two or three times per question, and Lumen’s code decides whether that is allowed.' },
 
-    { id: 'read', x: X[3], y: 182, role: 'analysis', g: 'book', name: 'Read-only tools', sub: 'search, law, money checks',
-      text: 'Search this case’s documents and pictures, look up the Criminal Code and court decisions, run one of six fixed money-pattern checks, and follow links in the case’s money network. These change nothing.' },
-    { id: 'jobs', x: X[3], y: 278, role: 'analysis', g: 'rows', name: 'Case jobs', sub: 'summaries, translations, tables',
-      text: 'Queue an ordinary Lumen job on a document of this case: a summary, a translation, or reading a table. Only for officers who may edit the case, on an open case.' },
-    { id: 'save', x: X[3], y: 374, role: 'analysis', g: 'pkg', name: 'Saves inside the case', sub: 'notes, exports: editors only',
-      text: 'Save a note, or make a PDF, Excel or chart export, stored inside the case and sealed with its key. Only for owners and contributors on an open case, checked again when it runs. Notes are never treated as evidence.' },
-    { id: 'pandas', x: X[3], y: 470, role: 'analysis', g: 'code', name: 'run_pandas', sub: 'model-written code', tag: 'officer', tagText: 'OFFICER',
-      text: 'The one place the model writes code that runs: a few lines of Python to add up or sort the case’s transactions. It never runs by itself: it goes to the officer first, then into the sandbox.' },
+    { id: 'tools', x: X[3], y: 190, role: 'analysis', g: 'book', name: 'Lumen’s own tools', sub: 'search, checks, saves',
+      text: 'Search this case, look up the law, run a fixed money check, queue a summary or translation, or save a note or an export inside the case. Lumen’s code does the work. Anything that changes the case is only for officers who may edit it, and is checked again when it runs.' },
+    { id: 'approve', x: X[3], y: 280, role: 'sandbox', g: 'shield', name: 'Officer approves', sub: 'model-written code', tag: 'officer', tagText: 'OFFICER',
+      text: 'The one place the model writes code that runs: a few lines of Python to add up or sort the case’s transactions (run_pandas). The officer sees the code first, with warnings for anything unusual. Without a yes within ten minutes it does not run, and the decision is in the ledger.' },
+    { id: 'sbx', x: X[3], y: 370, role: 'sandbox', g: 'boxin', name: 'Locked sandbox', sub: 'no files, network or programs',
+      text: 'Approved code runs in Python compiled to WebAssembly, in a short-lived locked process: no files on the PC, no network, no programs, a 90-second and 2 GB limit, and only the case data it was handed. Tested on Lumen Local on 17 December 2026: every escape attempt failed.' },
 
-    { id: 'checks', x: X[4], y: 110, role: 'officer', g: 'rules', name: 'Code checks', sub: 'totals, names, facts',
-      text: 'What the model writes is checked by code before anyone relies on it. Money is always added up in code, exactly, and a wrong total is replaced. In chat, amounts, dates, account numbers and names not found in the cited documents are flagged. In Appendix C, a sentence that brings in a name no document holds is refused.' },
-    { id: 'approve', x: X[4], y: 470, role: 'sandbox', g: 'shield', name: 'Officer approves', sub: 'sees the code first', tag: 'officer', tagText: 'OFFICER',
-      text: 'The code is shown to the officer whose question it is, with warnings for anything unusual such as files or network use. Without a yes within ten minutes it does not run. The decision is written in the case ledger.' },
-    { id: 'proc', x: X[4], y: 566, role: 'sandbox', g: 'boxin', name: 'Locked process', sub: '90 s, 2 GB, no other programs',
-      text: 'The code runs in a new, short-lived process with nothing in its environment (no keys, no paths), an empty folder, a 90-second limit, a 2 GB memory limit and a size limit on its answer. On Windows it is held in a job object that allows no second program and is closed with Lumen. If the lock cannot be set up, the code does not run.' },
-    { id: 'perm', x: X[4], y: 662, role: 'sandbox', g: 'nofile', name: 'No files, no network', sub: 'locked before the code starts',
-      text: 'The process may not write any file, may read only the Python runtime’s own folder, may not start programs or threads, and may not load add-ons. Before the model’s code starts, network, process and file functions are removed and no new module can be loaded.' },
-    { id: 'wasm', x: X[4], y: 758, role: 'sandbox', g: 'wasm', name: 'Python in WebAssembly', sub: 'sees only the case data given',
-      text: 'The code runs in Python compiled to WebAssembly. It sees an in-memory file system holding only the case data it was handed, and none of the PC’s disks. Tested on Lumen Local on 17 December 2026: reading C:\\, opening a connection, starting a program, mounting the disk and installing a package all failed, an endless loop was stopped, and all 19 escape tests failed as they should.' },
-
-    { id: 'officer', x: X[5], y: 110, role: 'officer', g: 'shield', name: 'Officer review', sub: 'checks, swears, decides',
+    { id: 'checks', x: X[3], y: 100, role: 'officer', g: 'rules', name: 'Code checks', sub: 'totals, names, facts',
+      text: 'What the model writes is checked by code. Money is always added up in code, exactly, and a wrong total is replaced. Amounts, dates and names that the documents do not hold are flagged, and in Appendix C a sentence that brings in a name no document holds is refused.' },
+    { id: 'officer', x: X[4], y: 100, role: 'officer', g: 'shield', name: 'Officer review', sub: 'checks, swears, decides',
       text: 'The officer reads every answer and draft against the records. Nothing goes to court, or anywhere else, until the officer has checked it.' },
-    { id: 'out', x: X[5], y: 254, role: 'officer', g: 'pkg', name: 'What Lumen puts out', sub: 'reports, court forms, exports',
-      text: 'Chat answers with their sources; PDF, Word and Excel reports; court applications and forms from Affiant; forfeiture forms; graph files; sealed court packages. Each file is stored in the case with its fingerprint, and making or downloading it is in the ledger. Lumen does not send e-mail, post or upload anywhere by itself.' },
-    { id: 'loopback', x: X[5], y: 470, role: 'local', g: 'home', name: 'Everything on this PC', sub: 'only 127.0.0.1',
-      text: 'On Lumen Local the database, the API, Affiant, the worker and the AI models all listen on the PC’s own address (127.0.0.1). Nothing is open to the network.' },
-    { id: 'window', x: X[5], y: 566, role: 'local', g: 'window', name: 'Locked window', sub: 'only Lumen’s own pages',
-      text: 'The Lumen window can load only Lumen’s own pages. Any other address is blocked and logged; new windows, camera, location and notifications are refused, and case pages are never cached on disk.' },
-    { id: 'pinned', x: X[5], y: 662, role: 'local', g: 'pin', name: 'Pinned models', sub: 'checked, never changed in use',
-      text: 'Lumen Local runs only model files whose fingerprint matches the list shipped with the build, so a model cannot be swapped. Models do not learn from the cases they read; a new model arrives only as a tested, approved version in a new build.' },
-    { id: 'rest', x: X[5], y: 758, role: 'local', g: 'lock', name: 'Locked at rest', sub: 'case key, passphrase',
-      text: 'Case content on the PC is sealed with the case’s own key, which opens only with the passphrase.' },
-
-    { id: 'b-files', x: X[0], y: 880, role: 'block', g: 'folder', name: 'The PC’s files', sub: 'disks, documents, keys', block: true,
-      text: 'The model cannot open, read or change any file on the PC. Case files reach it only as text Lumen chose to show it.' },
-    { id: 'b-net', x: X[1], y: 880, role: 'block', g: 'globe', name: 'The internet', sub: 'no web, no downloads', block: true,
-      text: 'The model has no way to open a web page, download anything or send data out.' },
-    { id: 'b-cases', x: X[2], y: 880, role: 'block', g: 'cases', name: 'Other cases', sub: 'the case wall holds', block: true,
-      text: 'Only the case being asked about, and only what the officer may see. The database refuses anything else.' },
-    { id: 'b-send', x: X[3], y: 880, role: 'block', g: 'send', name: 'Sending or posting', sub: 'e-mail, uploads, messages', block: true,
-      text: 'There is no tool to send e-mail, post or upload. What leaves Lumen is what the officer downloads or prints.' },
-    { id: 'b-prog', x: X[4], y: 880, role: 'block', g: 'prog', name: 'Programs', sub: 'no commands, no installs', block: true,
-      text: 'The model cannot start a program or run a command on the PC. Even its approved pandas code runs where no program can be started.' },
-    { id: 'b-set', x: X[5], y: 880, role: 'block', g: 'sliders', name: 'Settings & access', sub: 'grants, models, keys', block: true,
-      text: 'The model cannot change who may see a case, which models are used, or any key or setting. Only people do that, and it is ledgered.' },
+    { id: 'out', x: X[4], y: 230, role: 'officer', g: 'pkg', name: 'What Lumen puts out', sub: 'reports, court forms, exports',
+      text: 'Chat answers with their sources; PDF, Word and Excel reports; court applications and forms; forfeiture forms; sealed court packages. Each is stored in the case, and making or downloading it is in the ledger. Lumen does not send e-mail, post or upload anything by itself.' },
   ];
-  for (const n of N) if (n.block) { n.tag = 'block'; n.tagText = 'BLOCKED'; }
+  const BANDS = [
+    { id: 'block', role: 'block', y: 456, name: 'Never reachable', text: 'The model can never reach the PC’s files, the internet, other cases, e-mail or uploads, programs, or settings and access.' },
+    { id: 'local', role: 'local', y: 510, name: 'Lumen Local', text: 'Everything runs on this PC (127.0.0.1 only), the window opens only Lumen’s own pages, models are pinned and never change in use, case data is locked at rest.' },
+    { id: 'ledger', role: 'case', y: 564, name: 'Case ledger', text: 'Every model call, tool, approval and file made or opened is recorded, and the record cannot be changed afterwards.' },
+  ];
   const byId = Object.fromEntries(N.map((n) => [n.id, n]));
   const hOf = (n) => n.h ?? H;
   const R_ = (n, y) => [n.x + W, y ?? n.y + hOf(n) / 2];
@@ -325,20 +293,15 @@ nav.pages a { color: var(--r-case); }
   const E = [
     ['docs', 'marks', 'document text', 'data'],
     ['ask', 'wall', 'as the officer', 'data'],
-    ['admin', 'resid', 'model list', 'data'],
     ['marks', 'gw', 'marked text', 'ai'],
     ['wall', 'gw', 'this case only', 'data'],
-    ['resid', 'gw', 'allowed model', 'data'],
-    ['gw', 'read', 'asks', 'ai'], ['gw', 'jobs', 'asks', 'ai'], ['gw', 'save', 'asks', 'ai'], ['gw', 'pandas', 'writes code', 'ai'],
-    ['gw', 'checks', 'draft text', 'ai', { path: 'M840 139 L1230 139', lx: 1035, ly: 133 }],
+    ['gw', 'checks', 'draft text', 'ai', { path: 'M840 129 L930 129', lx: 885, ly: 123 }],
+    ['gw', 'tools', 'asks', 'ai'],
+    ['gw', 'approve', 'writes code', 'ai'],
+    ['approve', 'sbx', 'yes', 'ok', { from: B_(byId.approve), to: T_(byId.sbx), lx: 1052, ly: 357 }],
+    ['sbx', 'gw', 'one answer', 'back', { path: 'M930 413 L840 413', lx: 885, ly: 407 }],
     ['checks', 'officer', 'checked draft', 'data'],
-    ['officer', 'out', 'approved', 'ok', { from: B_(byId.officer), to: T_(byId.out), lx: 1635, ly: 211 }],
-    ['save', 'out', 'stored in the case', 'data', { path: 'M1140 403 L1450 403 C1490 403, 1490 283, 1530 283', lx: 1330, ly: 397 }],
-    ['pandas', 'approve', 'code shown', 'data'],
-    ['approve', 'proc', 'yes', 'ok', { from: B_(byId.approve), to: T_(byId.proc), lx: 1335, ly: 549 }],
-    ['proc', 'perm', '', 'data', { from: B_(byId.proc), to: T_(byId.perm) }],
-    ['perm', 'wasm', '', 'data', { from: B_(byId.perm), to: T_(byId.wasm) }],
-    ['wasm', 'gw', 'one answer, size-capped', 'back', { path: 'M1230 801 L840 801', lx: 1035, ly: 795 }],
+    ['officer', 'out', 'approved', 'ok', { from: B_(byId.officer), to: T_(byId.out), lx: 1335, ly: 197 }],
   ];
 
   const svg = document.getElementById('flow');
@@ -350,16 +313,13 @@ nav.pages a { color: var(--r-case); }
     el('path', { d: 'M0 0 10 5 0 10z', class: `mk-${k}` }, m);
   }
   const heads = document.getElementById('heads');
-  ['What comes in', 'Guards first', 'The AI', 'What it may ask for', 'Checks and sandbox', 'Officer and output'].forEach((t, i) => {
+  ['What comes in', 'Guards first', 'The AI', 'Lumen does the work', 'Officer and output'].forEach((t, i) => {
     el('text', { x: X[i] + W / 2, y: 82, 'text-anchor': 'middle', class: 'colhead' }, heads).textContent = t;
   });
-  el('text', { x: X[5], y: 456, class: 'colhead' }, heads).textContent = 'Lumen Local';
-  el('text', { x: X[0], y: 866, class: 'colhead' }, heads).textContent = 'What the model can never reach';
-  // the sandbox's frame, behind its boxes
+  // the sandbox's frame, behind its two boxes
   const sb = el('g', { class: 'sbx' }, document.getElementById('extra0'));
-  el('rect', { x: X[4] - 12, y: 446, width: W + 24, height: 384, rx: 12 }, sb);
-  el('text', { x: X[4] - 2, y: 462 - 2 }, sb).textContent = '';
-  el('text', { x: X[4] + 2, y: 844 - 6 + 8 }, sb).textContent = 'The sandbox';
+  el('rect', { x: X[3] - 10, y: 268, width: W + 20, height: 172, rx: 12 }, sb);
+  el('text', { x: X[3] + W + 18, y: 300, transform: `rotate(90 ${X[3] + W + 18} 300)` }, sb).textContent = 'The sandbox';
 
   // edges
   const eg = document.getElementById('edges');
@@ -408,18 +368,21 @@ nav.pages a { color: var(--r-case); }
     n.el = g;
   }
 
-  // the case ledger, under everything
+  // the three lines under everything: never reachable, Lumen Local, the case ledger
   const ex = document.getElementById('extra');
-  const band = el('g', { class: 'band' }, ex);
-  el('rect', { x: 30, y: 968, width: 1710, height: 46, rx: 8 }, band);
-  el('text', { x: 50, y: 996 }, band).textContent = 'Case ledger';
-  el('text', { x: 150, y: 996, class: 'sub' }, band).textContent = 'Every model call, every tool, every approval and every file made or opened is recorded, and the record cannot be changed afterwards.';
+  for (const bd of BANDS) {
+    const band = el('g', { class: `band ${bd.id}`, 'data-id': bd.id }, ex);
+    el('rect', { x: 30, y: bd.y, width: 1410, height: 42, rx: 8 }, band);
+    el('text', { x: 50, y: bd.y + 26 }, band).textContent = bd.name;
+    el('text', { x: 190, y: bd.y + 26, class: 'sub' }, band).textContent = bd.text;
+    bd.el = band;
+  }
 
   // the printed list
   const cols = document.getElementById('parts-cols');
-  const GROUPS = [['input', 'What comes in'], ['read', 'Guards first'], ['ai', 'The AI'], ['analysis', 'What it may ask for'], ['sandbox', 'The sandbox'], ['officer', 'Checks, officer and output'], ['local', 'Lumen Local'], ['block', 'Never reachable']];
+  const GROUPS = [['input', 'What comes in'], ['read', 'Guards first'], ['ai', 'The AI'], ['analysis', 'Lumen does the work'], ['sandbox', 'The sandbox'], ['officer', 'Checks, officer and output'], ['block', 'Never reachable'], ['local', 'Lumen Local'], ['case', 'Case ledger']];
   for (const [role, title] of GROUPS) {
-    const items = N.filter((n) => n.role === role);
+    const items = [...N, ...BANDS].filter((n) => n.role === role);
     if (!items.length) continue;
     const g = document.createElement('div'); g.className = 'grp'; g.style.setProperty('--role', `var(--r-${role})`);
     const h = document.createElement('h3'); h.textContent = title; g.appendChild(h);
@@ -486,14 +449,13 @@ nav.pages a { color: var(--r-case); }
       setTimeout(() => { svg.classList.remove('pre', 'edges'); svg.classList.add('anim'); }, 600 + cols.length * 320 + 900);
     }
     const STORY = [
-      ['input', 'What comes in', 'Documents, the officer’s question and the administrator’s choice of models. Any document could hide text written to trick an AI.'],
-      ['read', 'Guards first', 'Documents are marked as material to read, never orders. Everything stays inside this case and this officer’s access, and case data goes only to a model allowed to see it.'],
-      ['ai', 'The one door', 'Every model call goes through the AI gateway and into the ledger. The model itself only writes text.'],
-      ['analysis', 'What it may ask for', 'It can ask Lumen to search, run a fixed money check, queue a summary or save a note or export inside the case. Lumen’s code decides, and only editors may change anything.'],
-      ['sandbox', 'The sandbox', 'The one piece of code the model may write runs only after the officer says yes, in a locked process with no files, no network and no programs, where it sees only the case data it was given.'],
+      ['input', 'What comes in', 'Documents and the officer’s question. Any document could hide text written to trick an AI.'],
+      ['read', 'Guards first', 'Documents are marked as material to read, never orders, and everything stays inside this case and this officer’s access.'],
+      ['ai', 'The AI', 'The model goes through one door and only writes text. Anything it wants done, it has to ask for.'],
+      ['analysis', 'Lumen does the work', 'Lumen’s own code searches, checks and saves inside the case. The one piece of code the model may write runs only after the officer says yes, in a locked sandbox.'],
       ['officer', 'Checked, then the officer', 'Code checks the totals, names and facts, and nothing goes out until the officer has checked it.'],
-      ['local', 'Locked to this PC', 'On Lumen Local everything runs on the PC, the window opens only Lumen’s pages, and the models are pinned and never change in use.'],
       ['block', 'Never reachable', 'The model can never reach the PC’s files, the internet, other cases, e-mail or uploads, programs, or settings.'],
+      ['local', 'Lumen Local', 'On Lumen Local everything stays on the PC, and the models are pinned and never change in use.'],
       ['ledger', 'All of it in the ledger', 'Every call, tool, approval and file is written into the case’s record, which cannot be changed afterwards.'],
     ];
     const vo = document.getElementById('voice');
@@ -522,7 +484,7 @@ nav.pages a { color: var(--r-case); }
       zoomBox(n.id); const my = ++clickSeq;
       say(`${n.name}. ${n.text}`, (spoke) => { if (story || my !== clickSeq) return; setTimeout(() => { if (!story && my === clickSeq) zoomOut(); }, spoke ? 600 : 5000); });
     });
-    const FULL = [0, 58, 1870, 968], ASP = FULL[2] / FULL[3];
+    const FULL = [0, 58, 1470, 560], ASP = FULL[2] / FULL[3];
     let vb = FULL.slice(), zAnim = 0;
     const zoomTo = (target, ms = 1200) => {
       cancelAnimationFrame(zAnim);
@@ -549,9 +511,9 @@ nav.pages a { color: var(--r-case); }
     const prog = document.getElementById('prog');
     STORY.forEach(() => { const i = document.createElement('i'); i.appendChild(document.createElement('b')); prog.appendChild(i); });
     const capK = document.getElementById('cap-k'), capT = document.getElementById('cap-t');
-    const bandEl = document.querySelector('#extra .band');
+    const bandOf = (r) => BANDS.find((b) => b.id === r)?.el;
     let step = -1, timer = null, tick2 = 0, tourMode = false;
-    const clear = () => { for (const n of N) n.el.classList.remove('pulse'); for (const e of edgeEls) e.classList.remove('hot'); bandEl.classList.remove('glow'); svg.classList.remove('story'); };
+    const clear = () => { for (const n of N) n.el.classList.remove('pulse'); for (const e of edgeEls) e.classList.remove('hot'); for (const b of BANDS) b.el.classList.remove('glow'); svg.classList.remove('story'); };
     const go = (i) => {
       clear(); step = i; sel = null; light(null); for (const n of N) n.el.classList.remove('sel');
       [...prog.children].forEach((x, k) => x.classList.toggle('done', k <= i));
@@ -559,15 +521,15 @@ nav.pages a { color: var(--r-case); }
       const [role, k, t] = STORY[i];
       capK.textContent = `${i + 1}. ${k}`; capK.style.setProperty('--role', role === 'ledger' ? 'var(--r-case)' : `var(--r-${role})`); capT.textContent = t;
       svg.classList.add('story');
-      if (role === 'ledger') { bandEl.classList.add('glow'); for (const n of N) n.el.classList.add('pulse'); }
+      if (bandOf(role)) { bandOf(role).classList.add('glow'); if (role === 'ledger') for (const n of N) n.el.classList.add('pulse'); }
       else {
-        const ids = new Set(N.filter((n) => n.role === role).map((n) => n.id));
+        const ids = new Set(N.filter((n) => n.role === role || (role === 'analysis' && n.role === 'sandbox') || (role === 'officer' && n.id === 'checks')).map((n) => n.id));
         for (const n of N) if (ids.has(n.id)) n.el.classList.add('pulse');
         for (const e of paths.filter((e) => ids.has(e.a))) { e.g.classList.add('hot'); byId[e.b].el.classList.add('pulse'); }
       }
-      zoomTo(role === 'ledger' ? FULL : frame(N.filter((n) => n.role === role).map((n) => n.el), 900));
+      zoomTo(bandOf(role) ? FULL : frame(N.filter((n) => n.role === role || (role === 'analysis' && n.role === 'sandbox')).map((n) => n.el), 900));
       const t0 = performance.now(), my = i;
-      const next = () => (tourMode && role !== 'ledger' ? visit(i, N.filter((n) => n.role === role).sort((a, b) => a.x - b.x || a.y - b.y), 0) : go(i + 1));
+      const next = () => (tourMode && !bandOf(role) ? visit(i, N.filter((n) => n.role === role || (role === 'analysis' && n.role === 'sandbox')).sort((a, b) => a.x - b.x || a.y - b.y), 0) : go(i + 1));
       say(`${k}. ${t}`, (spoke) => { if (step !== my || !story) return; timer = setTimeout(next, spoke ? Math.max(700, 4800 - (performance.now() - t0)) : 5200); });
     };
     const visit = (i, list, j) => {
