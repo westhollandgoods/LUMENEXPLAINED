@@ -468,21 +468,32 @@ nav.pages a { color: var(--r-case); }
       voice = voice || vs[0] || null;
     };
     if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
-    const hush = () => { if (synth) synth.cancel(); vo.classList.remove('speaking'); };
-    const say = (text, done) => {
-      hush();
-      if (!voiceOn || !synth) { done && done(false); return; }
+    // Sean 2026-12-18 ('record the security page voice too'): recorded narration first, in the main diagram's voice
+    // (Kokoro af_heart, test-tools/tts/make_voice.py, audio/security/<key>.mp3); the browser's voice only if a clip is missing.
+    let clip = null;
+    const hush = () => { if (synth) synth.cancel(); if (clip) { clip.onended = clip.onerror = null; clip.pause(); clip = null; } vo.classList.remove('speaking'); };
+    const speak = (text, done) => {
+      if (!synth) { vo.classList.remove('speaking'); done && done(false); return; }
       const u = new SpeechSynthesisUtterance(text); if (voice) u.voice = voice;
       let fired = false; const end = (ok) => { if (fired) return; fired = true; vo.classList.remove('speaking'); done && done(ok); };
       u.onend = () => end(true); u.onerror = () => end(false); vo.classList.add('speaking'); synth.speak(u);
     };
-    if (!synth) { vo.hidden = true; voiceOn = false; }
+    const say = (key, text, done) => {
+      hush();
+      if (!voiceOn) { done && done(false); return; }
+      const a = new Audio(`audio/security/${key}.mp3`); clip = a;
+      let over = false; const fin = (ok) => { if (over || clip !== a) return; over = true; clip = null; vo.classList.remove('speaking'); done && done(ok); };
+      a.onended = () => fin(true);
+      a.onerror = () => { if (clip !== a) return; clip = null; speak(text, done); };
+      vo.classList.add('speaking');
+      a.play().catch(() => fin(false)); // a browser that blocks sound before a click: the tour goes on silently
+    };
     vo.addEventListener('click', () => { voiceOn = !voiceOn; vo.innerHTML = voiceOn ? '&#128266; Voice on' : '&#128263; Voice off'; vo.setAttribute('aria-pressed', String(voiceOn)); if (!voiceOn) hush(); });
     let clickSeq = 0;
     for (const n of N) n.el.addEventListener('click', () => {
       if (story) return;
       zoomBox(n.id); const my = ++clickSeq;
-      say(`${n.name}. ${n.text}`, (spoke) => { if (story || my !== clickSeq) return; setTimeout(() => { if (!story && my === clickSeq) zoomOut(); }, spoke ? 600 : 5000); });
+      say(`box-${n.id}`, `${n.name}. ${n.text}`, (spoke) => { if (story || my !== clickSeq) return; setTimeout(() => { if (!story && my === clickSeq) zoomOut(); }, spoke ? 600 : 5000); });
     });
     const FULL = [0, 58, 1470, 560], ASP = FULL[2] / FULL[3];
     let vb = FULL.slice(), zAnim = 0;
@@ -530,7 +541,7 @@ nav.pages a { color: var(--r-case); }
       zoomTo(bandOf(role) ? FULL : frame(N.filter((n) => n.role === role || (role === 'analysis' && n.role === 'sandbox')).map((n) => n.el), 900));
       const t0 = performance.now(), my = i;
       const next = () => (tourMode && !bandOf(role) ? visit(i, N.filter((n) => n.role === role || (role === 'analysis' && n.role === 'sandbox')).sort((a, b) => a.x - b.x || a.y - b.y), 0) : go(i + 1));
-      say(`${k}. ${t}`, (spoke) => { if (step !== my || !story) return; timer = setTimeout(next, spoke ? Math.max(700, 4800 - (performance.now() - t0)) : 5200); });
+      say(`story-${i + 1}`, `${k}. ${t}`, (spoke) => { if (step !== my || !story) return; timer = setTimeout(next, spoke ? Math.max(700, 4800 - (performance.now() - t0)) : 5200); });
     };
     const visit = (i, list, j) => {
       if (!story || step !== i) return;
@@ -541,7 +552,7 @@ nav.pages a { color: var(--r-case); }
       capK.textContent = `${i + 1}.${j + 1} ${n.name}`; capT.textContent = n.text;
       zoomBox(n.id);
       const t0 = performance.now(), my = tick2 = tick2 + 1;
-      say(`${n.name}. ${n.text}`, (spoke) => { if (!story || step !== i || my !== tick2) return; timer = setTimeout(() => visit(i, list, j + 1), spoke ? Math.max(600, 4800 - (performance.now() - t0)) : 7000); });
+      say(`box-${n.id}`, `${n.name}. ${n.text}`, (spoke) => { if (!story || step !== i || my !== tick2) return; timer = setTimeout(() => visit(i, list, j + 1), spoke ? Math.max(600, 4800 - (performance.now() - t0)) : 7000); });
     };
     const stop = () => {
       clearTimeout(timer); clear(); story = null; step = -1; hush(); zoomOut(); tourMode = false;
