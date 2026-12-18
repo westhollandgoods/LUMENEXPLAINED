@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lumen: how its neural networks work</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: as on the security page (the main diagram's look): boxes with an icon disc, labelled arrows, a details panel that fills when a box is clicked, then the key. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --fg: #18212e; --muted: #5a6474; --line: #d4dae3; --halo: #f4f6f9;
+  --r-input: #0e7490; --r-read: #b42318; --r-case: #1f5fbf; --r-analysis: #7c4a1e; --r-ai: #a86400; --r-officer: #2e7d32; --r-plan: #6b7280;
+  --e-data: #8590a0; --e-money: #9a5b26; --e-ai: #b87400; --e-feedback: #2e7d32;
+  --new: #c2410c; --new-fg: #ffffff;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161d; --surface: #19202a; --fg: #e6eaf0; --muted: #9aa4b2; --line: #2c3542; --halo: #11161d;
+  --r-input: #22a3c4; --r-read: #f2776b; --r-case: #5b93ef; --r-analysis: #c98c55; --r-ai: #e0a33a; --r-officer: #5cb860; --r-plan: #8b94a3;
+  --e-data: #7c8798; --e-money: #c98c55; --e-ai: #e0a33a; --e-feedback: #5cb860;
+  --new: #f97316; --new-fg: #1a0e04; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161d; --surface: #19202a; --fg: #e6eaf0; --muted: #9aa4b2; --line: #2c3542; --halo: #11161d;
+  --r-input: #22a3c4; --r-read: #f2776b; --r-case: #5b93ef; --r-analysis: #c98c55; --r-ai: #e0a33a; --r-officer: #5cb860; --r-plan: #8b94a3;
+  --e-data: #7c8798; --e-money: #c98c55; --e-ai: #e0a33a; --e-feedback: #5cb860;
+  --new: #f97316; --new-fg: #1a0e04; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 1.5rem 3rem; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 1.25rem; }
+h1 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font-family: var(--font-display); font-size: 1.15rem; margin: 0 0 .4rem; text-wrap: balance; }
+.lede { margin: .4rem 0 0; color: var(--muted); max-width: 68ch; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.scroll { overflow-x: auto; padding: .5rem; }
+svg.flow { display: block; width: 100%; min-width: 1080px; height: auto; }
+figcaption { padding: .6rem 1rem .8rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+
+/* the Entities-chart look */
+.colhead { font: 700 12px var(--font-body); letter-spacing: .08em; text-transform: uppercase; fill: var(--muted); }
+.n { cursor: pointer; outline: none; }
+.n .box { fill: var(--surface); stroke: var(--role); stroke-width: 2; }
+.n.plan .box { stroke-dasharray: 6 5; }
+.n .ic { fill: var(--role); }
+.n .glyph { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.n .name { font: 700 12.5px var(--font-body); fill: var(--fg); }
+.n .sub { font: 400 10.5px var(--font-body); fill: var(--muted); }
+.n:hover .box, .n:focus-visible .box, .n.sel .box { stroke-width: 3.5; }
+.n:focus-visible .box { stroke: var(--fg); }
+.pill rect { fill: var(--new); } .pill text { font: 700 9.5px var(--font-body); fill: var(--new-fg); letter-spacing: .04em; }
+.pill.soon rect { fill: var(--surface); stroke: var(--new); stroke-width: 1.2; } .pill.soon text { fill: var(--new); }
+.pill.plan rect { fill: var(--surface); stroke: var(--r-plan); stroke-width: 1.2; } .pill.plan text { fill: var(--r-plan); }
+.e path { fill: none; stroke-linecap: round; }
+.e.data path { stroke: var(--e-data); } .e.money path { stroke: var(--e-money); } .e.ai path { stroke: var(--e-ai); }
+.e.feedback path, .e.plan path { stroke-dasharray: 5 5; } .e.feedback path { stroke: var(--e-feedback); } .e.plan path { stroke: var(--r-plan); }
+.mk-data { fill: var(--e-data); } .mk-money { fill: var(--e-money); } .mk-ai { fill: var(--e-ai); } .mk-feedback { fill: var(--e-feedback); } .mk-plan { fill: var(--r-plan); }
+.lbl { font: 600 11px var(--font-body); fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--halo); stroke-width: 4px; stroke-linejoin: round; }
+.lbl.muted { fill: var(--muted); font-weight: 400; }
+.band rect { fill: var(--bg); stroke: var(--r-case); stroke-width: 1.5; }
+.band text { font: 600 12.5px var(--font-body); fill: var(--fg); }
+.band .sub { font-weight: 400; fill: var(--muted); }
+svg.dim .n:not(.lit) { opacity: .28; } svg.dim .e:not(.lit) { opacity: .14; }
+svg.dim .e.lit path { stroke-width: 3.2; }
+@media (prefers-reduced-motion: no-preference) { .n, .e { transition: opacity .15s; } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; display: grid; gap: .5rem; min-height: 7.5rem; }
+.panel .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; }
+.panel h2 { margin: 0; }
+.chip { font: 700 .72rem var(--font-body); letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: .1rem .55rem; border: 1.5px solid var(--role, var(--muted)); color: var(--role, var(--muted)); }
+.chip.new { background: var(--new); border-color: var(--new); color: var(--new-fg); }
+.panel p { margin: 0; max-width: 72ch; }
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .3rem 1.5rem; font-size: .92rem; }
+.links div { min-width: 0; } .links b { font-weight: 600; } .links ul { margin: .2rem 0 0; padding-left: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); }
+
+.key { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 2rem; font-size: .9rem; }
+.key ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.key li { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.dot { width: .9rem; height: .9rem; border-radius: 50%; background: var(--role); flex: none; }
+.ln { width: 2rem; height: 0; border-top: 2.5px solid var(--c); flex: none; } .ln.dash { border-top-style: dashed; }
+.tag { font: 700 .7rem var(--font-body); background: var(--new); color: var(--new-fg); border-radius: 999px; padding: .05rem .45rem; flex: none; }
+.tag.soon { background: transparent; color: var(--new); border: 1.2px solid var(--new); }
+.tag.plan { background: transparent; color: var(--r-plan); border: 1.2px solid var(--r-plan); }
+
+/* 2026-11-29: the printed version (PDF): page 1 the diagram and the key, then what each part does, written from the boxes' own texts */
+.parts { display: none; }
+.print-only { display: none; }
+@media print {
+  @page { size: Letter landscape; margin: 9mm 10mm; }
+  :root { --bg: #ffffff; --halo: #ffffff; }
+  body { background: #fff; padding: 0; font-size: 12px; }
+  .wrap { max-width: none; display: block; } .wrap > * + * { margin-top: .5rem; }
+  h1 { font-size: 1.35rem; } .lede { max-width: none; font-size: .8rem; margin-top: .2rem; }
+  figcaption { font-size: .75rem; padding: .3rem .8rem .4rem; }
+  .print-only { display: inline; }
+  .screen-only, .panel { display: none !important; }
+  figure { border-radius: 6px; break-inside: avoid; }
+  .scroll { overflow: visible; padding: .2rem; }
+  svg.flow { min-width: 0; }
+  .key { grid-template-columns: repeat(3, 1fr); font-size: .74rem; gap: .2rem 2rem; break-inside: avoid; }
+  .key h2 { font-size: .9rem; margin: 0 0 .15rem; } .key ul { gap: .1rem; } .key div:first-child ul { grid-template-columns: 1fr 1fr; gap: .1rem .6rem; }
+  .parts { display: block; break-before: page; }
+  .parts h2 { font-size: 1.15rem; margin: 0 0 .2rem; }
+  .parts .lede { margin: 0 0 .6rem; }
+  .cols { column-count: 3; column-gap: 1.4rem; }
+  .grp { margin: 0 0 .6rem; }
+  .grp h3 { font: 700 .78rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 .35rem; padding-bottom: .2rem; border-bottom: 2px solid var(--role); color: var(--role); break-after: avoid; }
+  .grp p { margin: 0 0 .36rem; font-size: .74rem; line-height: 1.36; break-inside: avoid; }
+  .grp .tag { font-size: .6rem; vertical-align: 1px; }
+}
+
+/* Sean 2026-12-05 (msg 46): the animated version. Dots of information stream along every arrow (gold = money, red = the
+   AI gateway, green = officers' decisions for future models); boxes arrive column by column; "Play the story" follows
+   one piece of evidence from left to right. Motion can be turned off, and is off by default under reduced motion. */
+.ctrl { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1rem; margin:0 0 .8rem; }
+.ctrl button { font:600 15px var(--font-body); border:1.5px solid var(--r-case); background:var(--r-case); color:#fff; border-radius:999px; padding:.55rem 1.2rem; min-height:44px; cursor:pointer; }
+.ctrl button.ghost { background:transparent; color:var(--fg); border-color:var(--line); }
+.ctrl button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
+.cap { flex:1 1 100%; min-height:3.2rem; max-width:70rem; display:flex; align-items:center; gap:.7rem; font-size:16px; }
+.cap .k { flex:none; font:700 13px var(--font-body); color:#fff; background:var(--role, var(--r-case)); border-radius:999px; padding:.25rem .7rem; white-space:nowrap; }
+.cap .k:empty { display:none; }
+.prog { display:flex; gap:4px; width:100%; }
+.prog i { flex:1; height:4px; border-radius:2px; background:var(--line); overflow:hidden; position:relative; }
+.prog i b { position:absolute; inset:0; width:0; background:var(--r-case); }
+.prog i.done b { width:100%; }
+.anim .e path { stroke-dasharray:6 7; animation:march 1.4s linear infinite; }
+.anim .e.money path { stroke-dasharray:10 6; animation-duration:1s; }
+.anim .e.feedback path { animation-duration:3s; }
+.anim .e.plan path { animation:none; stroke-dasharray:5 5; }
+@keyframes march { to { stroke-dashoffset:-26; } }
+.n { transition:opacity .5s, transform .6s cubic-bezier(.2,.8,.2,1); }
+svg.pre .n:not(.in) { opacity:0; transform:translateY(14px); }
+svg.pre .e { opacity:0; transition:opacity .8s; } svg.pre.edges .e { opacity:1; }
+.n.pulse .box { animation:pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { stroke-width:2.5; filter:none; } 50% { stroke-width:5; filter:drop-shadow(0 0 10px var(--role)); } }
+.band.glow rect { animation:pulse 1.6s ease-in-out infinite; --role:var(--r-case); }
+svg.story .n:not(.pulse) { opacity:.3; } svg.story .e:not(.hot) { opacity:.18; }
+svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.story.dim .e.hot { opacity:1; }
+.ctrl button.speaking { box-shadow:0 0 0 3px var(--r-ai); }
+
+
+/* Sean 2026-12-18 ('a simplified diagram how these neural networks work, in the same format as the website'): every
+   network in Lumen, between what it reads and what the officer sees. Adds a box colour (a neural network) and an arrow
+   colour (a network's suggestion) to the security page's look. */
+:root { --r-net: #6d28d9; --e-net: #6d28d9; --r-band: #1f5fbf; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --r-net: #a78bfa; --e-net: #a78bfa; --r-band: #5b93ef; } }
+:root[data-theme="dark"] { --r-net: #a78bfa; --e-net: #a78bfa; --r-band: #5b93ef; }
+.e.net path { stroke: var(--e-net); } .mk-net { fill: var(--e-net); }
+.netgrp rect { fill: none; stroke: var(--r-net); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .55; }
+.pill.opt rect { fill: var(--surface); stroke: var(--r-net); stroke-width: 1.2; } .pill.opt text { fill: var(--r-net); }
+.tag.opt { background: transparent; color: var(--r-net); border: 1.2px solid var(--r-net); }
+nav.pages { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: .5rem; font-size: .95rem; }
+nav.pages a { color: var(--r-case); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>How Lumen’s neural networks work</h1>
+    <p class="lede">Fifteen small neural networks help Lumen read evidence. Each one looks at one kind of material, makes a suggestion, and hands it on. Lumen’s own rules come first, and the officer has the last word. <span class="print-only">The following pages list what each part does. 18 December 2026.</span></p>
+    <nav class="pages screen-only" aria-label="Pages"><a href="./">How information flows through Lumen</a><a href="program.html">The whole program, and every network’s test results</a><a href="security.html">What the AI can and cannot do</a></nav>
+  </header>
+
+  <div class="ctrl screen-only">
+    <button type="button" id="tour">&#9654; Take the tour</button>
+    <button type="button" id="motion" class="ghost" aria-pressed="true">Motion on</button>
+    <button type="button" id="voice" class="ghost" aria-pressed="true">&#128266; Voice on</button>
+    <div class="cap" aria-live="polite"><span class="k" id="cap-k"></span><span id="cap-t">Take the tour, or click any box to see what it does.</span></div>
+    <div class="prog" id="prog" aria-hidden="true"></div>
+  </div>
+  <figure>
+    <div class="scroll">
+      <svg id="flow" class="flow" viewBox="0 58 1450 1032" role="img"
+        aria-label="Lumen's fifteen neural networks, from what each reads to what the officer sees. Scanned pages go to the table reader (N02) and the cheque reader (N30). Recordings go to voice activity detection (N07), then who spoke when (N08). Text goes to language detection (N28) and, once translated, to the translation check (N09). Bank statements go to the column mapper (N03), then the memo reader (N13). Phone pictures go to money picture search (N10), and videos join it through video frames (N29). Every document goes to document kind (N04) and the optional name finder (N05). The case so far goes to the graph model (N19), the same-person matcher (N14) and re-ranking (N24). Every result is a suggestion that the officer confirms, corrects or sets aside. Each network was trained only on made-up cases, tested on a writer it never learned from, and runs inside Lumen.">
+        <defs id="defs"></defs>
+        <g id="heads"></g><g id="extra0"></g><g id="edges"></g><g id="nodes"></g><g id="extra"></g>
+      </svg>
+    </div>
+    <figcaption>Arrows show what each part passes to the next; purple arrows carry a network’s suggestion. Click any box for details. Written from Lumen’s code and test results on 18 December 2026. <a href="program.html">Every network’s test results, and those not shipped</a>.</figcaption>
+  </figure>
+
+  <section class="panel screen-only" id="panel" aria-live="polite">
+    <div class="head"><h2 id="p-title">Click a box</h2><span id="p-chip"></span></div>
+    <p id="p-text" class="hint"></p>
+    <div class="links" id="p-links"></div>
+  </section>
+
+  <section class="key" aria-label="Key">
+    <div><h2>Boxes</h2><ul>
+      <li><span class="dot" style="--role:var(--r-input)"></span>What comes in</li>
+      <li><span class="dot" style="--role:var(--r-net)"></span>A neural network</li>
+      <li><span class="dot" style="--role:var(--r-case)"></span>What the officer sees</li>
+      <li><span class="dot" style="--role:var(--r-officer)"></span>The officer</li>
+    </ul></div>
+    <div><h2>Arrows</h2><ul>
+      <li><span class="ln" style="--c:var(--e-data)"></span>Information handed on</li>
+      <li><span class="ln" style="--c:var(--e-net)"></span>A network’s suggestion</li>
+    </ul></div>
+    <div><h2>Tags</h2><ul>
+      <li><span class="tag opt">SWITCH ON</span>Off until an administrator switches it on</li>
+      <li><span class="tag opt">2 MODELS</span>Two networks must agree</li>
+    </ul></div>
+  </section>
+  <section class="parts" id="parts" aria-label="What each part does">
+    <h2>What each part does</h2>
+    <p class="lede">From top to bottom and left to right, as in the diagram.</p>
+    <div class="cols" id="parts-cols"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const W = 210, H = 54;
+  const X = [30, 320, 590, 890, 1210];
+  const RY = (r) => 100 + r * 74;
+  const H2 = 74 + H, H3 = 148 + H;
+  const mid = (a, b) => (a + b) / 2;
+  const G = {
+    scan: 'M4 8V5h3 M17 5h3v3 M20 16v3h-3 M7 19H4v-3 M8 10h8 M8 14h6',
+    audio: 'M12 4v16 M8 8v8 M16 8v8 M4 11v2 M20 11v2',
+    globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
+    table: 'M4 5h16v14H4z M4 10h16 M4 15h16 M10 5v14',
+    phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M11 18h2',
+    doc: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6',
+    flow: 'M3 7h6c3 0 3 10 6 10h6 M3 17h6c3 0 3-10 6-10h6',
+    cols: 'M4 5h16v14H4z M4 10h16 M9.5 5v14 M14.5 5v14',
+    cheque: 'M3 7h18v10H3z M6 14h6 M15 10.5h3 M15 13.5h3',
+    wave: 'M3 12h3l2-5 3 10 3-8 2 3h5',
+    people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5 M16 5.5a2.5 2.5 0 1 1 0 5 M18 14.5c2 .5 3 2.3 3 4.5',
+    translate: 'M4 6h9 M8 4v2 M6 6c0 4 3 7 6 8 M11 6c0 3-3 7-6 8 M13 20l4-9 4 9 M14.5 17h5',
+    rows: 'M4 6h16 M4 10h16 M4 14h10 M4 18h7 M17 15l3 3-3 3',
+    pic: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15 9h.01',
+    video: 'M3 7h12v10H3z M15 10.5l6-3v9l-6-3',
+    tagdoc: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 14l2.2 2.2 4-4.4',
+    gnn: 'M6 4a2 2 0 1 0 .01 0 M18 4a2 2 0 1 0 .01 0 M12 16a2 2 0 1 0 .01 0 M6.8 7.6l4.2 8.4 M17.2 7.6l-4.2 8.4 M8 5.8h8',
+    link: 'M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.2 1.2 M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.2-1.2',
+    sort: 'M4 6h10 M4 12h7 M4 18h4 M18 5v14 M15 16l3 3 3-3',
+    check: 'M5 12l4 4 10-10',
+    leads: 'M4 5h5v5H4z M15 14h5v5h-5z M9 7.5h5.5v6.5 M4 14h5v5H4z M9 16.5h6',
+    book: 'M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h9',
+    shield: 'M12 3l7 3v5.5c0 4.2-3 7.6-7 9.5-4-1.9-7-5.3-7-9.5V6z M9.2 12l2 2 3.8-4',
+  };
+  const N = [
+    // what comes in
+    { id: 'scans', x: X[0], y: RY(0), h: H2, role: 'input', g: 'scan', name: 'Scanned pages', sub: 'statements and cheques',
+      text: 'Pages that arrive as pictures: scanned or photographed bank statements, and cheques. Lumen’s text reader turns them into words first; the networks then work out how those words sit on the page.' },
+    { id: 'audio', x: X[0], y: RY(2), role: 'input', g: 'audio', name: 'Recordings', sub: 'interviews and calls',
+      text: 'Interviews, phone calls and other recordings, before they are written out as transcripts.' },
+    { id: 'lang', x: X[0], y: RY(3), role: 'input', g: 'globe', name: 'Text in any language', sub: 'documents and messages',
+      text: 'Documents, messages and transcripts, in English, French or any other language.' },
+    { id: 'stmts', x: X[0], y: RY(4), role: 'input', g: 'table', name: 'Bank statements', sub: 'CSV, Excel or PDF, any bank',
+      text: 'Statements from any bank, in any layout, with a description on every payment.' },
+    { id: 'pics', x: X[0], y: RY(5), role: 'input', g: 'phone', name: 'Phone pictures', sub: 'and videos, from a download',
+      text: 'The pictures and videos in a phone download: often thousands of them, most of them nothing to do with money.' },
+    { id: 'docs', x: X[0], y: RY(6), h: H2, role: 'input', g: 'doc', name: 'Every document', sub: 'as it comes into the case',
+      text: 'Each file as it is added to the case, once its text has been read.' },
+    { id: 'case', x: X[0], y: RY(8), h: H3, role: 'input', g: 'flow', name: 'The case so far', sub: 'accounts, names, passages',
+      text: 'Once the documents are in: the accounts and the money moving between them, every name found, and the passages a search finds for the officer’s question.' },
+
+    // the networks
+    { id: 'n02', x: X[1], y: RY(0), role: 'net', g: 'cols', name: 'Table reader (N02)', sub: 'rows and cells on a scan',
+      text: 'An open model (SLANet-plus), used as published, looks at the picture of a scanned statement page and draws its table: where each row and each cell is. The words in each cell are still the text reader’s own. On 159 made-up scanned pages it had never seen, 86% of payments came in right, against 58% without it.' },
+    { id: 'n30', x: X[1], y: RY(1), role: 'net', g: 'cheque', name: 'Cheque reader (N30)', sub: 'bank numbers, amount check',
+      text: 'A small network trained on made-up cheques reads the special bank characters along the bottom of a cheque one at a time: transit, institution, account and cheque number. Lumen’s code then checks the amount in figures against the amount in words. On 427 cheques it had never seen, all four numbers were right on 415 and the rest were left unread, never guessed. Both are suggestions for the officer.' },
+    { id: 'n07', x: X[1], y: RY(2), role: 'net', g: 'wave', name: 'Voice activity (N07)', sub: 'skips silence and noise',
+      text: 'A small open model (Silero) listens for human speech and marks where it starts and stops, so silence and background noise are skipped before a recording is transcribed. A test recording was transcribed about 2.4 times faster, with correct timestamps.' },
+    { id: 'n08', x: X[2], y: RY(2), role: 'net', g: 'people', name: 'Who spoke when (N08)', sub: 'Speaker 1, Speaker 2 …',
+      text: 'Two open models (pyannote and CAM++), used as published, find where one voice stops and another starts, and what each stretch of voice sounds like; Lumen’s code then groups the lines by voice. On 20 made-up calls it had never heard, 85% of lines got the right speaker. The labels are suggestions to check, and nothing about a voice is stored.' },
+    { id: 'n28', x: X[1], y: RY(3), role: 'net', g: 'globe', name: 'Language finder (N28)', sub: 'which language is this?',
+      text: 'Google’s open language detector (CLD3) reads the patterns of letters in a text and names its language, so foreign-language material is offered for translation. It named 88 of 90 of Google’s test sentences correctly, and is tuned so that made-up names in English documents do not set it off.' },
+    { id: 'n09', x: X[2], y: RY(3), role: 'net', g: 'translate', name: 'Translation check (N09)', sub: 'amounts kept?',
+      text: 'After the AI translates a text, this check compares the original with the translation and points out any amount that is in one but missing or changed in the other. The translation itself is never changed. On 252 test pairs it caught 54 of 58 changed amounts and wrongly flagged 2 good translations.' },
+    { id: 'n03', x: X[1], y: RY(4), role: 'net', g: 'cols', name: 'Column mapper (N03)', sub: 'which column is which',
+      text: 'A small network trained on 1,200 made-up statements looks at what fills each column (dates, money, words, a running balance) and suggests which is the date, the amounts and the balance. It speaks only when Lumen’s rules cannot settle a layout, and the officer confirms. Where the rules came up short, it was right 184 times out of 186.' },
+    { id: 'n13', x: X[2], y: RY(4), role: 'net', g: 'rows', name: 'Memo reader (N13)', sub: 'what kind of payment',
+      text: 'A small network that reads a payment’s bank description and says what kind of payment it is, such as an e-transfer, a wire or a cash withdrawal. It answers only when the rules cannot tell, and never guesses card purchases or bill payments. Trained on three writers’ descriptions, it was right on 229 of 231, 129 of 131 and 87 of 88 it had never seen.' },
+    { id: 'n10', x: X[2], y: RY(5), role: 'net', g: 'pic', name: 'Money pictures (N10)', sub: 'cheques, cards, app screens',
+      text: 'An open picture model (CLIP) places pictures and words in the same space, so Lumen can ask it for kinds of picture: banking app screens, crypto wallets and QR codes, bank cards, cheques, receipts, gift cards, chat screenshots and maps. Each category found its pictures in a made-up phone download. It finds pictures for the officer to look at; it decides nothing.' },
+    { id: 'n29', x: X[1], y: RY(5), role: 'net', g: 'video', name: 'Video frames (N29)', sub: 'videos join the search',
+      text: 'Takes one frame from the middle of each video, so videos can be found by the same picture search as photos. A made-up video was found, and a broken one was counted and skipped.' },
+    { id: 'n04', x: X[1], y: RY(6), role: 'net', g: 'tagdoc', name: 'Document kind (N04)', sub: 'which of 21 kinds',
+      text: 'A network that reads a document’s words and heading (never its file name) and says which of Lumen’s 21 kinds it is: a bank statement, a wire, a police report, an exchange response and so on. Trained on three writers’ made-up documents; on 300 documents from a writer it had not learned from, 231 were right. The officer can correct it.' },
+    { id: 'n05', x: X[1], y: RY(7), role: 'net', g: 'people', name: 'Name finder (N05)', sub: 'people and companies', tag: 'opt', tagText: 'SWITCH ON',
+      text: 'An open model (GLiNER) reads the text and proposes people and companies that Lumen’s fixed rules missed. Its names are only proposed; the officer confirms them. Across four test cases it added about 55 names, most of them real. Off unless an administrator switches it on.' },
+    { id: 'n19', x: X[1], y: RY(8), role: 'net', g: 'gnn', name: 'Graph model (N19)', sub: 'accounts that stand out', tag: 'opt', tagText: '2 MODELS',
+      text: 'A graph network looks at all the accounts and the money moving between them at once, and rates which accounts stand out, with plain reasons. Two of them work side by side, and an account is rated high only when both agree. On 48 made-up cases neither had seen, innocent accounts wrongly flagged fell from 45 to 26.' },
+    { id: 'n14', x: X[1], y: RY(9), role: 'net', g: 'link', name: 'Same-person (N14)', sub: '“MERCER, Kyle” = “K. Mercer”?',
+      text: 'A small network trained on name pairs from 750 made-up cases compares two spellings (initials, order, nicknames, shared details) and suggests when they are the same person. It suggests only when it is at least 90% sure, never removes a match, and the officer decides. The rules alone found 54–61% of the matches; with it, 85–95%.' },
+    { id: 'n24', x: X[1], y: RY(10), role: 'net', g: 'sort', name: 'Re-ranking (N24)', sub: 'best passages first',
+      text: 'When the case is searched for the AI, a re-ranking model reads the question together with each passage found and puts the most relevant first, so the AI answers from the right part of the evidence. It is a published open model, switched on as it came.' },
+
+    // what the officer sees
+    { id: 'o-scan', x: X[3], y: RY(0), h: H2, role: 'case', g: 'rows', name: 'Payments and cheques', sub: 'rows read, cheque facts',
+      text: 'Scanned statements become payments with exact amounts, used only when they add up to the statement’s balances; cheque numbers and any amount that does not match are proposed for the officer.' },
+    { id: 'o-tr', x: X[3], y: RY(2), role: 'case', g: 'audio', name: 'Transcript', sub: 'each line with a speaker',
+      text: 'The transcript, faster, with each line marked Speaker 1, Speaker 2 and so on for the officer to check.' },
+    { id: 'o-lang', x: X[3], y: RY(3), role: 'case', g: 'translate', name: 'Translation', sub: 'with missing amounts marked',
+      text: 'Foreign-language material is offered for translation, and the translation shows any amount it dropped or changed.' },
+    { id: 'o-pay', x: X[3], y: RY(4), role: 'case', g: 'table', name: 'Payments and kinds', sub: 'from any bank’s layout',
+      text: 'Every statement line as a payment, with its date, exact amount and kind, even from a layout Lumen has never seen.' },
+    { id: 'o-pic', x: X[3], y: RY(5), role: 'case', g: 'pic', name: 'Money pictures found', sub: 'searchable by kind',
+      text: 'The officer can ask for “cheques” or “crypto app screens” and see those pictures and videos first.' },
+    { id: 'o-doc', x: X[3], y: RY(6), h: H2, role: 'case', g: 'tagdoc', name: 'Each file’s kind', sub: 'and the names in it',
+      text: 'Each file sorted into its kind, so the right reader and checks are used, and the people and companies in it listed.' },
+    { id: 'o-acc', x: X[3], y: RY(8), role: 'case', g: 'leads', name: 'Accounts to look at', sub: 'with plain reasons',
+      text: 'Accounts that stand out, with the reasons in plain words, and a hint whether each looks like a victim’s or a suspect’s.' },
+    { id: 'o-same', x: X[3], y: RY(9), role: 'case', g: 'people', name: 'Same-person matches', sub: 'suggested, not merged',
+      text: 'Pairs of spellings that seem to be one person, waiting for the officer to accept or reject.' },
+    { id: 'o-ans', x: X[3], y: RY(10), role: 'case', g: 'book', name: 'AI answers', sub: 'from the best passages',
+      text: 'The AI’s answer to the officer’s question, built from the most relevant passages, with its sources.' },
+
+    // the officer
+    { id: 'officer', x: X[4], y: RY(0), h: RY(10) + H - RY(0), role: 'officer', g: 'shield', name: 'The officer', sub: 'confirms, corrects, sets aside',
+      lines: ['A network only suggests.', '', 'Lumen’s own rules come', 'first; most networks help', 'only where the rules', 'cannot tell.', '', 'Names, speakers, columns,', 'same-person matches and', 'cheque readings wait for', 'the officer’s yes.', '', 'A document’s kind and a', 'statement’s rows are used', 'at once, but a statement', 'counts only when it adds', 'up to its balances, and', 'the officer can correct', 'any of it.'],
+      text: 'Every network’s answer is a suggestion. Lumen’s own rules come first, and most networks help only where the rules cannot tell. Names, speakers, column choices, same-person matches and cheque readings wait for the officer’s yes. A document’s kind and a statement’s rows are used at once, but a statement counts only when its rows add up to its balances, and the officer can correct any of it.' },
+  ];
+  const BANDS = [
+    { id: 'made', y: 930, name: 'How each was made', text: 'Trained only on made-up cases, never real ones; since December only on cases written by other companies’ AIs (OpenAI Codex, Qwen, GLM, DeepSeek). Some are open models used as published.' },
+    { id: 'test', y: 982, name: 'Ships only if it helps', text: 'Each is tested on cases from a writer it never learned from, against a bar written down before the test, and must do better than Lumen did without it. Fifteen have.' },
+    { id: 'inside', y: 1034, name: 'Inside Lumen', text: 'Each runs inside Lumen: on the officer’s PC with Lumen Local. None learns from the cases it reads, and none keeps anyone’s name.' },
+  ];
+  const byId = Object.fromEntries(N.map((n) => [n.id, n]));
+  const hOf = (n) => n.h ?? H;
+  const cyOf = (n) => n.y + hOf(n) / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const E = [
+    ['scans', 'n02', 'pages', 'data'], ['scans', 'n30', 'cheques', 'data'],
+    ['audio', 'n07', 'sound', 'data'], ['n07', 'n08', 'speech', 'net'],
+    ['lang', 'n28', 'text', 'data'], ['n28', 'n09', 'translated', 'net'],
+    ['stmts', 'n03', 'columns', 'data'], ['n03', 'n13', 'memos', 'net'],
+    ['pics', 'n29', 'videos', 'data'], ['n29', 'n10', 'frames', 'net'],
+    ['pics', 'n10', 'pictures', 'data', { path: `M240 ${RY(5) + 12} C262 ${RY(5) + 12}, 262 ${RY(5) - 10}, 284 ${RY(5) - 10} L556 ${RY(5) - 10} C574 ${RY(5) - 10}, 574 ${RY(5) + 16}, 590 ${RY(5) + 16}`, lx: 420, ly: RY(5) - 6 }],
+    ['docs', 'n04', 'text', 'data'], ['docs', 'n05', 'text', 'data'],
+    ['case', 'n19', 'money', 'data'], ['case', 'n14', 'names', 'data'], ['case', 'n24', 'passages', 'data'],
+    ['n02', 'o-scan', '', 'net'], ['n30', 'o-scan', '', 'net'], ['n08', 'o-tr', '', 'net'], ['n09', 'o-lang', '', 'net'],
+    ['n13', 'o-pay', '', 'net'], ['n10', 'o-pic', '', 'net'], ['n04', 'o-doc', '', 'net'], ['n05', 'o-doc', '', 'net'],
+    ['n19', 'o-acc', '', 'net'], ['n14', 'o-same', '', 'net'], ['n24', 'o-ans', '', 'net'],
+    ...['o-scan', 'o-tr', 'o-lang', 'o-pay', 'o-pic', 'o-doc', 'o-acc', 'o-same', 'o-ans'].map((o) => [o, 'officer', '', 'data']),
+  ];
+
+  const svg = document.getElementById('flow');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; };
+  const defs = document.getElementById('defs');
+  for (const k of ['data', 'net']) {
+    const m = el('marker', { id: `mk-${k}`, viewBox: '0 0 10 10', refX: '9', refY: '5', markerUnits: 'userSpaceOnUse', markerWidth: '10', markerHeight: '10', orient: 'auto-start-reverse' }, defs);
+    el('path', { d: 'M0 0 10 5 0 10z', class: `mk-${k}` }, m);
+  }
+  const heads = document.getElementById('heads');
+  [['What comes in', X[0] + W / 2], ['The neural networks', mid(X[1], X[2] + W)], ['What the officer sees', X[3] + W / 2], ['The officer decides', X[4] + W / 2]].forEach(([t, x]) => {
+    el('text', { x, y: 82, 'text-anchor': 'middle', class: 'colhead' }, heads).textContent = t;
+  });
+  // a faint frame around the networks
+  const fr = el('g', { class: 'netgrp' }, document.getElementById('extra0'));
+  el('rect', { x: X[1] - 12, y: RY(0) - 12, width: X[2] + W - X[1] + 24, height: RY(10) + H - RY(0) + 24, rx: 12 }, fr);
+
+  // edges
+  const eg = document.getElementById('edges');
+  const edgeEls = [];
+  for (const [a, b, label, kind, opt = {}] of E) {
+    const A = byId[a], B = byId[b];
+    let d, lx, ly;
+    if (opt.path) { d = opt.path; lx = opt.lx; ly = opt.ly; }
+    else {
+      let y1 = cyOf(A), y2 = cyOf(B);
+      if (hOf(A) > H) y1 = clamp(y2, A.y + 14, A.y + hOf(A) - 14);
+      if (hOf(B) > H) y2 = clamp(y1, B.y + 14, B.y + hOf(B) - 14);
+      const x1 = A.x + W, x2 = B.x;
+      if (y1 === y2) d = `M${x1} ${y1} L${x2} ${y2}`;
+      else { const dx = (x2 - x1) / 2; d = `M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`; }
+      lx = mid(x1, x2); ly = mid(y1, y2) - 6;
+    }
+    const g = el('g', { class: `e ${kind}`, 'data-a': a, 'data-b': b }, eg);
+    el('path', { d, 'stroke-width': 2, 'marker-end': `url(#mk-${kind})` }, g);
+    if (label) el('text', { x: lx, y: ly, class: 'lbl' }, g).textContent = label;
+    edgeEls.push(g);
+  }
+
+  // boxes
+  const ng = document.getElementById('nodes');
+  for (const n of N) {
+    const h = hOf(n);
+    const g = el('g', { class: 'n', tabindex: '0', role: 'button', 'data-id': n.id, style: `--role: var(--r-${n.role})`,
+      'aria-label': `${n.name}: ${n.sub}. Open details.` }, ng);
+    el('rect', { x: n.x, y: n.y, width: W, height: h, rx: 8, class: 'box' }, g);
+    const tall = !!n.lines;
+    const cy = tall ? n.y + 34 : n.y + h / 2;
+    el('circle', { cx: n.x + 26, cy, r: 15, class: 'ic' }, g);
+    const gs = el('svg', { x: n.x + 14, y: cy - 12, width: 24, height: 24, viewBox: '0 0 24 24' }, g);
+    el('path', { d: G[n.g], class: 'glyph' }, gs);
+    const ty = tall ? n.y + 30 : n.y + h / 2 - 3;
+    el('text', { x: n.x + 49, y: ty, class: 'name' }, g).textContent = n.name;
+    el('text', { x: n.x + 49, y: ty + 15, class: 'sub' }, g).textContent = n.sub;
+    if (n.lines) n.lines.forEach((t, i) => { if (t) el('text', { x: n.x + 18, y: n.y + 92 + i * 24, class: 'sub', style: 'font-size:12px' }, g).textContent = t; });
+    if (n.tag) {
+      const word = n.tagText;
+      const w = word.length * 6.4 + 12;
+      const p = el('g', { class: `pill ${n.tag}` }, g);
+      el('rect', { x: n.x + W - w - 6, y: n.y - 9, width: w, height: 17, rx: 8.5 }, p);
+      el('text', { x: n.x + W - w / 2 - 6, y: n.y + 3.5, 'text-anchor': 'middle' }, p).textContent = word;
+    }
+    el('title', {}, g).textContent = `${n.name}: ${n.sub}`;
+    n.el = g;
+  }
+
+  // the three lines under everything
+  const ex = document.getElementById('extra');
+  for (const bd of BANDS) {
+    const band = el('g', { class: `band ${bd.id}`, 'data-id': bd.id }, ex);
+    el('rect', { x: 30, y: bd.y, width: 1390, height: 42, rx: 8 }, band);
+    el('text', { x: 50, y: bd.y + 26 }, band).textContent = bd.name;
+    el('text', { x: 222, y: bd.y + 26, class: 'sub' }, band).textContent = bd.text;
+    bd.el = band;
+  }
+
+  // the printed list
+  const cols = document.getElementById('parts-cols');
+  const GROUPS = [['input', 'What comes in', N], ['net', 'The neural networks', N], ['case', 'What the officer sees', N], ['officer', 'The officer decides', N], ['band', 'How the networks are made and kept in check', BANDS]];
+  for (const [role, title, list] of GROUPS) {
+    const items = role === 'band' ? list : list.filter((n) => n.role === role);
+    const g = document.createElement('div'); g.className = 'grp'; g.style.setProperty('--role', `var(--r-${role})`);
+    const h = document.createElement('h3'); h.textContent = title; g.appendChild(h);
+    for (const n of items) {
+      const p = document.createElement('p');
+      const b = document.createElement('b'); b.textContent = n.name; p.appendChild(b);
+      p.append('. ' + n.text);
+      g.appendChild(p);
+    }
+    cols.appendChild(g);
+  }
+
+  // pointing and clicking
+  const links = (id) => edgeEls.filter((g) => g.dataset.a === id || g.dataset.b === id);
+  let sel = null;
+  const light = (id) => {
+    svg.classList.toggle('dim', !!id);
+    for (const n of N) n.el.classList.remove('lit');
+    for (const g of edgeEls) g.classList.remove('lit');
+    if (!id) return;
+    byId[id].el.classList.add('lit');
+    for (const g of links(id)) { g.classList.add('lit'); byId[g.dataset.a].el.classList.add('lit'); byId[g.dataset.b].el.classList.add('lit'); }
+  };
+  const chipText = { net: 'Neural network', input: 'What comes in', case: 'What the officer sees', officer: 'The officer' };
+  const show = (id) => {
+    sel = id;
+    for (const n of N) n.el.classList.toggle('sel', n.id === id);
+    light(id);
+    const n = byId[id];
+    document.getElementById('p-title').textContent = n.name;
+    const chip = document.getElementById('p-chip');
+    chip.innerHTML = '';
+    const s = document.createElement('span'); s.className = 'chip'; s.style.setProperty('--role', `var(--r-${n.role})`); s.textContent = chipText[n.role]; chip.appendChild(s);
+    if (n.tag) { const t = document.createElement('span'); t.className = 'chip'; t.style.setProperty('--role', 'var(--r-net)'); t.textContent = n.tagText === 'SWITCH ON' ? 'Off until switched on' : 'Two networks must agree'; chip.appendChild(t); }
+    const p = document.getElementById('p-text'); p.className = ''; p.textContent = n.text;
+    const ins = E.filter((e) => e[1] === id).map((e) => `${byId[e[0]].name}${e[2] ? ': ' + e[2] : ''}`);
+    const outs = E.filter((e) => e[0] === id).map((e) => `${byId[e[1]].name}${e[2] ? ': ' + e[2] : ''}`);
+    const box = document.getElementById('p-links'); box.innerHTML = '';
+    for (const [title, list] of [['Fed by', ins], ['Feeds', outs]]) {
+      if (!list.length) continue;
+      const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = title; d.appendChild(b);
+      const ul = document.createElement('ul'); for (const t of list) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); } d.appendChild(ul); box.appendChild(d);
+    }
+  };
+  for (const n of N) {
+    n.el.addEventListener('click', () => show(n.id));
+    n.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(n.id); } });
+    n.el.addEventListener('mouseenter', () => { if (!svg.classList.contains('story')) light(n.id); });
+    n.el.addEventListener('mouseleave', () => { if (!svg.classList.contains('story')) light(sel); });
+    n.el.addEventListener('focus', () => light(n.id));
+    n.el.addEventListener('blur', () => light(sel));
+  }
+
+  // ── motion, camera and the tour (as on the other diagrams; the voice is the browser's own, there are no recordings) ──
+  {
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let on = !reduce;
+    const paths = edgeEls.map((g) => ({ g, a: g.dataset.a, b: g.dataset.b }));
+    let story = null;
+    if (on) {
+      svg.classList.add('pre');
+      const xs = [...new Set(N.map((n) => n.x))].sort((a, b) => a - b);
+      xs.forEach((x, i) => setTimeout(() => N.filter((n) => n.x === x).forEach((n, k) => setTimeout(() => n.el.classList.add('in'), k * 60)), 250 + i * 320));
+      setTimeout(() => svg.classList.add('edges'), 250 + xs.length * 320);
+      setTimeout(() => { svg.classList.remove('pre', 'edges'); svg.classList.add('anim'); }, 600 + xs.length * 320 + 900);
+    }
+    // each step: its title, what is said, and the boxes it lights (a band's id lights that band)
+    const STORY = [
+      ['Scanned pages', 'On a scanned statement, the table reader finds the rows and cells. On a cheque, the cheque reader reads the bank numbers and the amount is checked.', ['scans', 'n02', 'n30', 'o-scan']],
+      ['Recordings', 'Silence and noise are skipped, then each line of the transcript is marked Speaker 1, Speaker 2 and so on.', ['audio', 'n07', 'n08', 'o-tr']],
+      ['Other languages', 'The language is recognised so the text is offered for translation, and any amount the translation dropped is pointed out.', ['lang', 'n28', 'n09', 'o-lang']],
+      ['Bank statements', 'For a layout Lumen has never seen, the column mapper suggests which column is which, and the memo reader says what kind of payment each description is.', ['stmts', 'n03', 'n13', 'o-pay']],
+      ['Phone pictures', 'Pictures, and a frame from each video, can be searched for money pictures such as cheques, bank cards and banking app screens.', ['pics', 'n29', 'n10', 'o-pic']],
+      ['Every document', 'Each file is sorted into one of 21 kinds, and, if switched on, a name finder proposes people and companies the rules missed.', ['docs', 'n04', 'n05', 'o-doc']],
+      ['The case so far', 'The graph model rates which accounts stand out, the matcher suggests spellings of one person, and re-ranking puts the best passages first for the AI.', ['case', 'n19', 'n14', 'n24', 'o-acc', 'o-same', 'o-ans']],
+      ['The officer decides', 'Every network only suggests. Lumen’s own rules come first, and the officer confirms, corrects or sets aside what the networks propose.', ['officer']],
+      ['How each was made', 'Each network learned only from made-up cases, never real ones, and the newest only from cases other companies’ AIs wrote.', ['made']],
+      ['Ships only if it helps', 'Each was tested on a writer it never learned from, against a bar written down first. Only those that did better than Lumen without them are switched on.', ['test']],
+      ['Inside Lumen', 'They all run inside Lumen, learn nothing from the cases they read, and keep no one’s name.', ['inside']],
+    ];
+    const vo = document.getElementById('voice');
+    const synth = window.speechSynthesis;
+    let voiceOn = !!synth, voice = null;
+    const pickVoice = () => {
+      const vs = synth ? synth.getVoices().filter((v) => /^en[-_]/i.test(v.lang)) : [];
+      const pref = [/natural/i, /online/i, /google/i, /en[-_]CA/i, /en[-_]US/i];
+      voice = null; for (const r of pref) { voice = vs.find((v) => r.test(v.name) || r.test(v.lang)); if (voice) break; }
+      voice = voice || vs[0] || null;
+    };
+    if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
+    const hush = () => { if (synth) synth.cancel(); vo.classList.remove('speaking'); };
+    const say = (text, done) => {
+      hush();
+      if (!voiceOn || !synth) { done && done(false); return; }
+      const u = new SpeechSynthesisUtterance(text.replace(/\(N\d\d\)/g, '')); if (voice) u.voice = voice;
+      let fired = false; const end = (ok) => { if (fired) return; fired = true; vo.classList.remove('speaking'); done && done(ok); };
+      u.onend = () => end(true); u.onerror = () => end(false); vo.classList.add('speaking'); synth.speak(u);
+    };
+    if (!synth) { vo.hidden = true; voiceOn = false; }
+    vo.addEventListener('click', () => { voiceOn = !voiceOn; vo.innerHTML = voiceOn ? '&#128266; Voice on' : '&#128263; Voice off'; vo.setAttribute('aria-pressed', String(voiceOn)); if (!voiceOn) hush(); });
+    let clickSeq = 0;
+    for (const n of N) n.el.addEventListener('click', () => {
+      if (story) return;
+      zoomBox(n.id); const my = ++clickSeq;
+      say(`${n.name}. ${n.text}`, (spoke) => { if (story || my !== clickSeq) return; setTimeout(() => { if (!story && my === clickSeq) zoomOut(); }, spoke ? 600 : 5000); });
+    });
+    const FULL = [0, 58, 1450, 1032], ASP = FULL[2] / FULL[3];
+    let vb = FULL.slice(), zAnim = 0;
+    const zoomTo = (target, ms = 1200) => {
+      cancelAnimationFrame(zAnim);
+      const from = vb.slice(), t0 = performance.now();
+      const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const f = (now) => {
+        const t = on ? Math.min(1, (now - t0) / ms) : 1, e = ease(t);
+        vb = from.map((v, k) => v + (target[k] - v) * e); svg.setAttribute('viewBox', vb.join(' '));
+        if (t < 1) zAnim = requestAnimationFrame(f);
+      };
+      zAnim = requestAnimationFrame(f);
+    };
+    const frame = (els, minW) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const g of els) { const b = g.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+      let w = Math.max(x1 - x0 + 160, minW), h = Math.max(y1 - y0 + 120, w / ASP); w = Math.max(w, h * ASP); h = w / ASP;
+      if (w >= FULL[2]) return FULL.slice();
+      let x = (x0 + x1) / 2 - w / 2, y = (y0 + y1) / 2 - h / 2;
+      x = Math.max(FULL[0], Math.min(x, FULL[0] + FULL[2] - w)); y = Math.max(FULL[1], Math.min(y, FULL[1] + FULL[3] - h));
+      return [x, y, w, h];
+    };
+    const zoomBox = (id) => zoomTo(frame([byId[id].el], 720));
+    const zoomOut = () => zoomTo(FULL);
+    const prog = document.getElementById('prog');
+    STORY.forEach(() => { const i = document.createElement('i'); i.appendChild(document.createElement('b')); prog.appendChild(i); });
+    const capK = document.getElementById('cap-k'), capT = document.getElementById('cap-t');
+    const bandOf = (id) => BANDS.find((b) => b.id === id)?.el;
+    let step = -1, timer = null, tick2 = 0, tourMode = false;
+    const clear = () => { for (const n of N) n.el.classList.remove('pulse'); for (const e of edgeEls) e.classList.remove('hot'); for (const b of BANDS) b.el.classList.remove('glow'); svg.classList.remove('story'); };
+    const lightSet = (ids) => {
+      for (const id of ids) byId[id]?.el.classList.add('pulse');
+      for (const e of paths) if (ids.has(e.a) && ids.has(e.b)) e.g.classList.add('hot');
+    };
+    const go = (i) => {
+      clear(); step = i; sel = null; light(null); for (const n of N) n.el.classList.remove('sel');
+      [...prog.children].forEach((x, k) => x.classList.toggle('done', k <= i));
+      if (i >= STORY.length) { stop(); return; }
+      const [k, t, list] = STORY[i];
+      const band = bandOf(list[0]);
+      const role = band ? 'band' : byId[list[0]].role === 'officer' ? 'officer' : 'net';
+      capK.textContent = `${i + 1}. ${k}`; capK.style.setProperty('--role', `var(--r-${role})`); capT.textContent = t;
+      svg.classList.add('story');
+      if (band) { band.classList.add('glow'); for (const n of N) if (n.role === 'net') n.el.classList.add('pulse'); }
+      else lightSet(new Set(list));
+      zoomTo(band ? FULL : frame(list.map((id) => byId[id].el), 900));
+      const t0 = performance.now(), my = i;
+      const nets = band ? [] : list.map((id) => byId[id]).filter((n) => n.role === 'net');
+      const next = () => (tourMode && nets.length ? visit(i, nets, 0) : go(i + 1));
+      say(`${k}. ${t}`, (spoke) => { if (step !== my || !story) return; timer = setTimeout(next, spoke ? Math.max(700, 4800 - (performance.now() - t0)) : 5200); });
+    };
+    const visit = (i, list, j) => {
+      if (!story || step !== i) return;
+      if (j >= list.length) { go(i + 1); return; }
+      const n = list[j];
+      clear(); svg.classList.add('story'); n.el.classList.add('pulse');
+      for (const e of paths.filter((e) => e.a === n.id || e.b === n.id)) { e.g.classList.add('hot'); byId[e.a].el.classList.add('pulse'); byId[e.b].el.classList.add('pulse'); }
+      capK.textContent = `${i + 1}.${j + 1} ${n.name}`; capT.textContent = n.text;
+      zoomBox(n.id);
+      const t0 = performance.now(), my = tick2 = tick2 + 1;
+      say(`${n.name}. ${n.text}`, (spoke) => { if (!story || step !== i || my !== tick2) return; timer = setTimeout(() => visit(i, list, j + 1), spoke ? Math.max(600, 4800 - (performance.now() - t0)) : 8000); });
+    };
+    const stop = () => {
+      clearTimeout(timer); clear(); story = null; step = -1; hush(); zoomOut(); tourMode = false;
+      tourB.innerHTML = '&#9654; Take the tour';
+      capK.textContent = ''; capT.textContent = 'Click any box to see what it does, or take the tour.';
+    };
+    const tourB = document.getElementById('tour');
+    tourB.addEventListener('click', () => { if (story) { stop(); return; } clickSeq++; tourMode = true; story = true; tourB.innerHTML = '&#10073;&#10073; Stop'; go(0); });
+    const mo = document.getElementById('motion');
+    const setMotion = (v) => { on = v; mo.textContent = v ? 'Motion on' : 'Motion off'; mo.setAttribute('aria-pressed', String(v)); svg.classList.toggle('anim', v && !svg.classList.contains('pre')); };
+    mo.addEventListener('click', () => setMotion(!on));
+    setMotion(on);
+  }
+})();
+</script>
