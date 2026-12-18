@@ -85,6 +85,19 @@ svg.dim .e.lit path { stroke-width: 3.2; }
 .tag.soon { background: transparent; color: var(--new); border: 1.2px solid var(--new); }
 .tag.plan { background: transparent; color: var(--r-plan); border: 1.2px solid var(--r-plan); }
 
+/* Sean 2026-12-18: the on-screen list of what Lumen does, step by step, under the diagram (the print version keeps .parts) */
+.steps { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.3rem; }
+.steps h3 { font-family: var(--font-display); font-size: 1.02rem; margin: 0 0 .3rem; }
+.step-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
+.step-list > li { border-left: .3rem solid var(--role); padding: .1rem 0 .1rem .9rem; }
+.step-list p { margin: 0; max-width: 78ch; }
+.nets { margin: .55rem 0 0; padding-left: 1.1rem; display: grid; gap: .3rem; font-size: .92rem; max-width: 82ch; }
+.nets.later { margin-top: .6rem; }
+.sub-h { margin-top: 1.4rem !important; }
+.st { display: inline-block; font-size: .72rem; font-weight: 600; padding: .05rem .45rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.st.in { color: var(--r-officer); } .st.off { color: var(--r-case); } .st.wait { color: var(--r-ai); } .st.no { color: var(--muted); }
+@media print { .steps { display: none !important; } }
+
 /* 2026-11-29: the printed version (PDF): page 1 the diagram and the key, then what each part does, written from the boxes' own texts */
 .parts { display: none; }
 .print-only { display: none; }
@@ -190,6 +203,68 @@ svg.story .n.pulse, svg.story.dim .n.pulse { opacity:1; } svg.story .e.hot, svg.
     <div><h2>Tags</h2><ul>
       <li><span class="tag plan">LATER</span>Planned</li>
     </ul></div>
+  </section>
+  <!-- Sean 2026-12-18 ("underneath the Diagram ... list what Lumen does, each step and network outlines in plain english") -->
+  <section class="steps" id="steps" aria-labelledby="steps-h">
+    <h2 id="steps-h">What Lumen does, step by step</h2>
+    <p class="lede">The same journey as the diagram, from left to right, in plain words. Under each step are the small trained networks that help with it, and whether each one is in Lumen today.</p>
+    <ol class="step-list">
+      <li style="--role:var(--r-input)">
+        <h3>1. Evidence comes in</h3>
+        <p>The officer adds what the case has: reports, scans and photos, bank statements, recordings of interviews and calls, and downloads from phones and computers. Everything is locked with the case’s own key the moment it arrives, and every step from here on is written to the case ledger, which cannot be changed afterwards.</p>
+      </li>
+      <li style="--role:var(--r-read)">
+        <h3>2. Lumen reads it</h3>
+        <p>Every page becomes searchable text, including scans and handwriting; a line it cannot make out is marked unreadable, never guessed. Recordings become transcripts, and other languages are translated. Each bank statement line becomes a payment with its exact date and amount, and a statement is only used when its lines add up to its balances. Phone downloads are sorted into messages, contacts, calls and pictures. Lumen works out what kind of document each file is, and picks out the people, companies and banks it names.</p>
+        <ul class="nets">
+          <li><b>Table reader for scanned statements (N02)</b>: finds the rows and columns on a scanned statement, so more payments come in complete. <span class="st in">In Lumen</span></li>
+          <li><b>Cheque reader (N30)</b>: reads the bank numbers along the bottom of a cheque and checks the amount in figures against the amount in words, for the officer to confirm. <span class="st in">In Lumen</span></li>
+          <li><b>Voice activity detection (N07)</b>: skips silence and background noise, so long recordings are transcribed faster. <span class="st in">In Lumen</span></li>
+          <li><b>Who spoke when (N08)</b>: marks each line of a transcript Speaker 1, Speaker 2 and so on, as a suggestion to check. <span class="st in">In Lumen</span></li>
+          <li><b>Language detection (N28)</b>: spots text in another language so it is offered for translation. <span class="st in">In Lumen</span></li>
+          <li><b>Translation check (N09)</b>: points out any amount that is in the original but missing from its translation. <span class="st in">In Lumen</span></li>
+          <li><b>Column mapper (N03)</b>: when a bank uses a layout Lumen has never seen, suggests which column is the date, the amount and the balance. <span class="st in">In Lumen</span></li>
+          <li><b>Bank memo reader (N13)</b>: says what kind of payment a bank description is when the fixed rules cannot tell. <span class="st in">In Lumen</span></li>
+          <li><b>Money picture categories (N10) and videos (N29)</b>: let the officer search a phone’s pictures and videos for cheques, bank cards, receipts, and banking or crypto app screens. <span class="st in">In Lumen</span></li>
+          <li><b>Document kind (N04)</b>: works out which of 21 kinds each file is, such as a bank statement, a wire, a police report or an exchange response. <span class="st in">In Lumen</span></li>
+          <li><b>Name finder (N05)</b>: adds people and companies the fixed rules miss; its names are only proposed. <span class="st off">In Lumen, off unless switched on</span></li>
+        </ul>
+      </li>
+      <li style="--role:var(--r-case)">
+        <h3>3. Everything is kept in the case</h3>
+        <p>The text, the payments, and the people and accounts found are stored together, still locked. If the same account, phone number or person turns up in another case, the officer is told, without being shown any case they are not on.</p>
+      </li>
+      <li style="--role:var(--r-analysis)">
+        <h3>4. Lumen analyses it</h3>
+        <p>It shows where the money came from and where it went, and adds up every amount itself, so the totals are exact; the AI never does the arithmetic. Fixed rules look for money patterns common in fraud, such as money passed quickly through several accounts, and ignore everyday spending. Lumen shows who is connected to whom, puts every dated event on one timeline, and can search the case by word or by meaning and look up the law.</p>
+        <ul class="nets">
+          <li><b>Graph model, with a second opinion (N19)</b>: looks at all the accounts together and flags the ones that stand out, with plain reasons; an account is rated high only when both models agree. It also helps tell a victim’s account from a suspect’s. <span class="st in">In Lumen</span></li>
+          <li><b>Same-person matcher (N14)</b>: suggests when two spellings are the same person, like “MERCER, Kyle” and “K. Mercer”; the officer decides. <span class="st in">In Lumen</span></li>
+          <li><b>Re-ranking (N24)</b>: puts the most relevant passages first when the case is searched for the AI. <span class="st in">In Lumen</span></li>
+          <li><b>Dates read the way each document writes them (N16 work)</b>: a date like 01/04/2024 is read day-first or month-first to match the rest of that document, and left for the officer when it cannot be told. <span class="st in">In Lumen</span></li>
+        </ul>
+      </li>
+      <li style="--role:var(--r-ai)">
+        <h3>5. The AI helps draft</h3>
+        <p>All AI help goes through one door, the AI gateway. The AI runs on the officer’s own computer, so case information never leaves it, and every answer names the documents it came from. The Appendix C writer drafts the grounds of a court application from the case’s documents and checks that the charges match the amounts of money involved. Lumen also lists which accounts link up and which are worth a closer look first: leads for the officer, not evidence.</p>
+      </li>
+      <li style="--role:var(--r-officer)">
+        <h3>6. The officer decides, and the results go out</h3>
+        <p>The officer confirms or dismisses every finding and checks every draft before it is sworn. Lumen produces reports in Word, PDF and Excel, and sealed court packages anyone can check are unchanged. Affiant, Lumen’s sister program, fills in the production order and search warrant forms; the asset forfeiture tool prepares the paperwork to seize money or property. Officers’ decisions can later help train better versions of Lumen, but only as numbers and labels, never names or text, and only after testing and approval.</p>
+      </li>
+    </ol>
+    <h3 class="sub-h">Networks still being tested, not in Lumen yet</h3>
+    <p class="lede">Each one ships only if it beats Lumen’s existing rules on made-up cases written by an AI it never learned from. <a href="program.html">Full results on the program page</a>.</p>
+    <ul class="nets later">
+      <li><b>Documents that belong together (N21)</b>: would suggest which documents are about the same scheme. Now level with the rules and better at its top suggestions; one more test, on a new writer’s cases, is still to come. <span class="st wait">Close</span></li>
+      <li><b>Crypto tracing (N22)</b>: would mark exchange deposit addresses, addresses with one owner, and peel chains (a wallet paying out a little at a time and passing the rest on to a new address of its own) in a case’s crypto records. Its test found a reading fault in Lumen, now fixed: peel chains are seen where before none were. The network itself does not yet beat the rules. <span class="st no">Not switched on</span></li>
+      <li><b>Links across accounts (N20)</b> and <b>account behaviour (N17)</b>: would suggest which accounts belong together and read each account’s history as a whole. Strong on some writers’ cases, not on others. <span class="st no">Not shipped</span></li>
+      <li><b>Sentence relations (N15)</b>, <b>message triage (N11)</b> and <b>counterparty reader (N12)</b>: would read who is linked to whom, flag money talk in chats, and pick out who was paid. Not yet good enough, or the AI already does it better. <span class="st no">Not shipped</span></li>
+      <li><b>Appendix C support check (N26)</b>: would mark draft sentences the evidence does not seem to support. It marked too many good sentences. <span class="st no">Not shipped</span></li>
+      <li><b>Page sorter (N01)</b> and <b>unusual activity (N23)</b>: did not work on writers they had not learned from. <span class="st no">Not shipped</span></li>
+      <li><b>Signature comparison (N31)</b>: research only, and never in Appendix C. <span class="st no">Research only</span></li>
+      <li><b>Central graph model (N27)</b>: would learn from many real, approved cases, as numbers only. The way in is built. <span class="st wait">Waiting for approval</span></li>
+    </ul>
   </section>
   <section class="parts" id="parts" aria-label="What each part does">
     <h2>What each part does</h2>
